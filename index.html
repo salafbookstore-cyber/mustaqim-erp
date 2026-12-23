@@ -10667,11 +10667,11 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 .map(tr => {
                     const sku = String(tr.querySelector('.um-sku')?.value || '').trim();
                     const hargaBaru = Number(tr.dataset.hargaTerbaru) || 0;
-                    return sku ? `${sku}\t${hargaBaru}` : '';
+                    return sku ? String(hargaBaru) : '';
                 })
                 .filter(Boolean);
             if (!lines.length) {
-                showToast('Belum ada data SKU & Harga Terbaru untuk disalin.', 'warning');
+                showToast('Belum ada data Harga Baru untuk disalin.', 'warning');
                 return;
             }
             const ta = document.createElement('textarea');
@@ -10680,7 +10680,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            showToast(`${lines.length} baris Harga Terbaru berhasil disalin!`, 'success');
+            showToast(`${lines.length} baris Harga Baru saja berhasil disalin!`, 'success');
         }
         window.copyUpdateMassalHargaTerbaru = copyUpdateMassalHargaTerbaru;
 

@@ -1006,6 +1006,7 @@
                             <p class="text-xs text-emerald-200">Buat nota penjualan, salin ringkasan WhatsApp, cetak/PDF, dan simpan otomatis ke Data Penjualan</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openWaBarcodeScanner()" class="px-3.5 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs shadow">📷 Scan</button>
                             <button type="button" onclick="copyWaOrderSummary()" class="px-3.5 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">📋 Salin WA</button>
                             <button type="button" onclick="printWaShippingLabelA6()" class="px-3.5 py-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs shadow">🏷 Label A6</button>
                             <button type="button" onclick="printWaInvoice()" class="px-3.5 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print Nota</button>
@@ -10349,10 +10350,12 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 <td class="um-detail-col ${hiddenCls} um-cur-promo px-2 py-1.5 border-r border-slate-200 text-right">0</td>
                 <td class="um-detail-col ${hiddenCls} um-cur-proses px-2 py-1.5 border-r border-slate-200 text-right">0</td>
                 <td class="um-laba-saat-ini px-2 py-1.5 border-r border-slate-200 text-right font-black text-slate-700">0</td>
-                <td class="um-harga-terbaru px-2 py-1.5 border-r border-slate-200 bg-rose-50/70 text-right font-black text-blue-900">0</td>
+                <td class="px-1.5 py-1 border-r border-slate-200 bg-rose-50/70">
+                    <input type="text" value="0" oninput="formatNumericInput(this); recalcUpdateMassalRow(this.closest('tr'), true);" class="um-harga-terbaru w-full px-2 py-1 rounded border border-rose-300 bg-white text-right font-black text-blue-900 outline-none focus:border-rose-600">
+                </td>
                 <td class="px-1.5 py-1 border-r border-slate-200 bg-amber-50/40">
                     <div class="inline-flex items-center gap-0.5">
-                        <input type="number" step="0.5" value="${defaultPct}" oninput="recalcUpdateMassalRow(this.closest('tr'));" class="um-naik-pct w-14 px-1.5 py-1 rounded border border-amber-300 bg-white text-center font-black text-slate-900 outline-none focus:border-amber-600">
+                        <input type="number" step="0.5" value="${defaultPct}" oninput="recalcUpdateMassalRow(this.closest('tr'), false);" class="um-naik-pct w-14 px-1.5 py-1 rounded border border-amber-300 bg-white text-center font-black text-slate-900 outline-none focus:border-amber-600">
                         <span class="text-[10px] font-bold text-slate-500">%</span>
                     </div>
                 </td>
@@ -10371,7 +10374,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             return tr;
         }
 
-        function fillUpdateMassalRow(inputEl, replaceVal = false) {
+        function fillUpdateMassalRow(inputEl, replaceVal = false, autoAddRow = true) {
             const tr = inputEl?.closest('tr');
             if (!tr) return;
             const m = findMasterItemByQuery(inputEl.value);
@@ -10398,28 +10401,29 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             tr.querySelector('.um-harga-disc').textContent = formatRibuan(hppUnit);
 
             const tbody = document.getElementById('um-input-tbody');
-            if (tbody && tr === tbody.lastElementChild) {
+            if (autoAddRow && tbody && tr === tbody.lastElementChild) {
                 addUpdateMassalRow();
                 renumberUpdateMassalRows();
             }
             recalcUpdateMassalRow(tr);
         }
+        window.fillUpdateMassalRow = fillUpdateMassalRow;
 
-        function calcUmBreakdown(price, hppUnit, rates) {
-            const admin = Math.round(price * ((rates.admin || 0) / 100));
-            const ongkir = Math.round(price * ((rates.ongkir || 0) / 100));
-            const aff = Math.round(price * (((rates.aff || 0) + (rates.discAff || 0)) / 100));
-            const live = Math.round(price * ((rates.live || 0) / 100));
-            const pajak = Math.round(price * ((rates.pajak || 0) / 100));
-            const promo = Math.round(price * ((rates.promo || 0) / 100));
-            const proses = (rates.fixed || 0) + (rates.other || 0) + (rates.customFixed || 0);
-            const customPctFee = Math.round(price * ((rates.customPct || 0) / 100));
-            const totalFee = admin + ongkir + aff + live + pajak + promo + proses + customPctFee;
-            const laba = price - totalFee - hppUnit;
+        function calcUmBreakdown(harga, hppUnit, rates) {
+            const admin = Math.round(harga * (rates.admin / 100));
+            const ongkir = Math.round(harga * (rates.ongkir / 100));
+            const aff = Math.round(harga * ((rates.aff || rates.discAff || 0) / 100));
+            const live = Math.round(harga * (rates.live / 100));
+            const pajak = Math.round(harga * (rates.pajak / 100));
+            const promo = Math.round(harga * (rates.promo / 100));
+            const customPctFee = Math.round(harga * ((rates.customPct || 0) / 100));
+            const proses = (rates.fixed || 0) + (rates.other || 0) + (rates.customFixed || 0) + customPctFee;
+            const totalFee = admin + ongkir + aff + live + pajak + promo + proses;
+            const laba = harga - totalFee - hppUnit;
             return { admin, ongkir, aff, live, pajak, promo, proses, laba };
         }
 
-        function recalcUpdateMassalRow(tr) {
+        function recalcUpdateMassalRow(tr, fromManualHargaBaru = false) {
             if (!tr) return;
             const toko = document.getElementById('um-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
             const mp = document.getElementById('um-marketplace-select')?.value || 'Shopee';
@@ -10427,11 +10431,29 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
 
             const hppUnit = Math.max(0, Number(tr.dataset.hppUnit) || 0);
             const hargaSaatIni = Math.max(0, parseAngka(tr.querySelector('.um-harga-saat-ini')?.value));
-            const naikPct = Number(tr.querySelector('.um-naik-pct')?.value) || 0;
+            const naikPctInp = tr.querySelector('.um-naik-pct');
+            const hargaBaruInp = tr.querySelector('.um-harga-terbaru');
+
+            let naikPct = Number(naikPctInp?.value) || 0;
+            let hargaT = 0;
+            let hargaTerbaru = 0;
+
+            if (fromManualHargaBaru && hargaBaruInp) {
+                hargaTerbaru = Math.max(0, parseAngka(hargaBaruInp.value));
+                hargaT = hargaTerbaru - hargaSaatIni;
+                if (naikPctInp) {
+                    naikPct = hargaSaatIni > 0 ? Number(((hargaT / hargaSaatIni) * 100).toFixed(2)) : 0;
+                    naikPctInp.value = String(naikPct);
+                }
+            } else {
+                hargaT = Math.round(hargaSaatIni * (naikPct / 100));
+                hargaTerbaru = hargaSaatIni + hargaT;
+                if (hargaBaruInp) {
+                    hargaBaruInp.value = formatRibuan(hargaTerbaru);
+                }
+            }
 
             const cur = calcUmBreakdown(hargaSaatIni, hppUnit, rates);
-            const hargaT = Math.round(hargaSaatIni * (naikPct / 100));
-            const hargaTerbaru = hargaSaatIni + hargaT;
             const nw = calcUmBreakdown(hargaTerbaru, hppUnit, rates);
 
             tr.dataset.hargaTerbaru = String(hargaTerbaru);
@@ -10451,7 +10473,6 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 labaCurEl.className = `um-laba-saat-ini px-2 py-1.5 border-r border-slate-200 text-right font-black ${cur.laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
             }
 
-            setText('.um-harga-terbaru', hargaTerbaru);
             setText('.um-harga-t', hargaT);
             setText('.um-new-admin', nw.admin);
             setText('.um-new-ongkir', nw.ongkir);
@@ -10540,7 +10561,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 if (skuInp) skuInp.value = sku;
                 if (hInp && hargaNow > 0) hInp.value = formatRibuan(hargaNow);
                 if (pInp && pct !== null) pInp.value = String(pct);
-                fillUpdateMassalRow(skuInp, true);
+                fillUpdateMassalRow(skuInp, true, false);
                 inserted++;
             });
             renumberUpdateMassalRows();
@@ -10609,7 +10630,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                         const hInp = tr.querySelector('.um-harga-saat-ini');
                         if (skuInp) skuInp.value = sku;
                         if (hInp && hargaDisc > 0) hInp.value = formatRibuan(hargaDisc);
-                        fillUpdateMassalRow(skuInp, true);
+                        fillUpdateMassalRow(skuInp, true, false);
                         imported++;
                     }
 
@@ -11977,6 +11998,18 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             closeModal('modal-barcode-scanner');
         }
         window.closeBarcodeScanner = closeBarcodeScanner;
+
+        function openWaBarcodeScanner() {
+            const tbody = document.getElementById('wa-input-tbody');
+            if (!tbody) return;
+            let emptyRow = Array.from(tbody.querySelectorAll('tr')).find(r => !String(r.querySelector('.wa-sku')?.value || '').trim());
+            if (!emptyRow) emptyRow = addWaOrderRow();
+            const skuInp = emptyRow?.querySelector('.wa-sku');
+            if (!skuInp) return;
+            if (!skuInp.id) skuInp.id = 'wa-scan-target-' + Date.now();
+            openBarcodeScanner(skuInp.id);
+        }
+        window.openWaBarcodeScanner = openWaBarcodeScanner;
     </script>
 </body>
 </html>

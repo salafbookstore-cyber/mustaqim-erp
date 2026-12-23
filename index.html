@@ -3225,6 +3225,7 @@
         // -------------------- DATA & STATE GLOBAL --------------------
         const STORAGE_KEY = 'mustaqim_erp_v3_state';
         const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
+        const LAST_STORE_KEY = 'mustaqim_last_selected_store_v1';
         const OWNER_EMAIL = 'ekomustaqiim@gmail.com';
         const OWNER_WA_DISPLAY = '081210106191';
         const OWNER_WA_INTERNATIONAL = '6281210106191';
@@ -9429,11 +9430,15 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             const storeOpts = stores
                 .map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`)
                 .join('');
+            const savedLastStore = (() => {
+                try { return localStorage.getItem(LAST_STORE_KEY) || ''; } catch (e) { return ''; }
+            })();
 
             document.querySelectorAll('select.store-dropdown').forEach(sel => {
                 const prev = sel.value;
                 sel.innerHTML = storeOpts;
                 if (prev && stores.includes(prev)) sel.value = prev;
+                else if (savedLastStore && stores.includes(savedLastStore)) sel.value = savedLastStore;
             });
 
             ['filter-penj-toko', 'filter-rugi-toko', 'filter-harga-toko', 'filter-cair-toko', 'filter-retur-toko', 'filter-pm-toko', 'rekap-penj-toko', 'terlaris-toko', 'pajak-toko-select'].forEach(id => {
@@ -12010,6 +12015,17 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             openBarcodeScanner(skuInp.id);
         }
         window.openWaBarcodeScanner = openWaBarcodeScanner;
+
+        // Simpan toko terakhir yang dipilih di komputer/browser ini
+        document.addEventListener('change', (e) => {
+            const target = e.target;
+            if (target && target.tagName === 'SELECT' && target.classList.contains('store-dropdown')) {
+                const chosen = String(target.value || '').trim();
+                if (chosen) {
+                    try { localStorage.setItem(LAST_STORE_KEY, chosen); } catch (err) {}
+                }
+            }
+        });
     </script>
 </body>
 </html>

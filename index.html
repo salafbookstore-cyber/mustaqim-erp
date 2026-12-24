@@ -9,8 +9,16 @@
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <script>
+        // Nonaktifkan & bersihkan Service Worker lama agar tidak memblokir sinkronisasi Supabase
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+                regs.forEach((reg) => reg.unregister());
+            }).catch(() => {});
+        }
+        if ('caches' in window) {
+            caches.keys().then((keys) => {
+                keys.forEach((k) => caches.delete(k));
+            }).catch(() => {});
         }
     </script>
     <script src="https://cdn.tailwindcss.com"></script>

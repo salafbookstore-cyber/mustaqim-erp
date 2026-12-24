@@ -3845,11 +3845,20 @@
         }
 
         function buildErpStatePayload() {
+            const trimmedAudit = Array.isArray(auditLogList) ? auditLogList.slice(0, 30) : [];
+            const trimmedDeleted = {};
+            if (deletedIds && typeof deletedIds === 'object') {
+                Object.keys(deletedIds).forEach(k => {
+                    const arr = Array.isArray(deletedIds[k]) ? deletedIds[k] : [];
+                    trimmedDeleted[k] = arr.length > 100 ? arr.slice(-100) : arr;
+                });
+            }
             return {
                 masterItems, penjualanList, kulakanList, pencairanList, returList,
-                savedHargaList, priceMatchingList, kasList, kasbonList, payrollList, konsinyasiList, returSupplierList, gudangMutasiList, auditLogList,
+                savedHargaList, priceMatchingList, kasList, kasbonList, payrollList, konsinyasiList, returSupplierList, gudangMutasiList,
+                auditLogList: trimmedAudit,
                 ppnNsfpMap, asetTetapList, closedPeriods,
-                deletedIds,
+                deletedIds: trimmedDeleted,
                 lastSyncTime, stores, penerbitMasters, memberMasters, adminRates,
                 storeChannels, customChannelFees, userAccounts, gsheetsUrl
             };
@@ -3934,7 +3943,7 @@
                 clearTimeout(autoSyncTimer);
                 autoSyncTimer = setTimeout(() => {
                     syncSupabaseAutoMerge(true);
-                }, 1200);
+                }, 4000);
             }
         }
         window.saveAllToStorage = saveAllToStorage;
@@ -9815,13 +9824,17 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 });
                 const sizeKb = Math.round(bodyStr.length / 1024);
 
-                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state?on_conflict=id`, {
-                    method: 'POST',
+                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state?id=eq.main`, {
+                    method: 'PATCH',
                     headers: buildSupabaseHeaders(cfg.key, {
                         'Content-Type': 'application/json',
-                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                        'Prefer': 'return=minimal'
                     }),
-                    body: bodyStr
+                    body: JSON.stringify({
+                        data: mergedPayload,
+                        updated_at: new Date().toISOString(),
+                        updated_by: currentLoggedInUser?.email || 'auto-merge'
+                    })
                 });
                 if (!pushRes.ok) {
                     const errTxt = await pushRes.text().catch(() => '');
@@ -9878,7 +9891,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                     if (cloudPollTimer) clearInterval(cloudPollTimer);
                     cloudPollTimer = setInterval(() => {
                         syncSupabaseAutoMerge(true);
-                    }, 15000);
+                    }, 120000);
                 }
             } catch (err) {
                 console.error('bootMustaqimERP error:', err);

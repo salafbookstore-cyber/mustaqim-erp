@@ -3939,7 +3939,7 @@
                 action: String(action || 'INFO'),
                 detail: String(detail || '')
             });
-            if (auditLogList.length > 200) auditLogList.length = 200;
+            if (auditLogList.length > 50) auditLogList.length = 50;
         }
         window.recordAuditLog = recordAuditLog;
         function buildSupabaseHeaders(key, extra = {}) {
@@ -3961,28 +3961,46 @@
             try {
                 localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
                 updateSupabaseStatusUI(false, 'Menyimpan ke Cloud...');
+
+                // Ringkas log & riwayat hapus agar payload lebih ringan dan tidak kena HTTP 504
+                if (Array.isArray(auditLogList) && auditLogList.length > 50) auditLogList = auditLogList.slice(0, 50);
+                if (deletedIds && typeof deletedIds === 'object') {
+                    Object.keys(deletedIds).forEach(k => {
+                        if (Array.isArray(deletedIds[k]) && deletedIds[k].length > 300) {
+                            deletedIds[k] = deletedIds[k].slice(-300);
+                        }
+                    });
+                }
+
                 const payload = {
                     id: 'main',
                     data: buildErpStatePayload(),
                     updated_at: new Date().toISOString(),
                     updated_by: currentLoggedInUser?.email || OWNER_EMAIL
                 };
-                const res = await fetch(`${url}/rest/v1/erp_state?on_conflict=id`, {
-                    method: 'POST',
+                const bodyStr = JSON.stringify(payload);
+                const sizeKb = Math.round(bodyStr.length / 1024);
+
+                const res = await fetch(`${url}/rest/v1/erp_state?id=eq.main`, {
+                    method: 'PATCH',
                     headers: buildSupabaseHeaders(key, {
                         'Content-Type': 'application/json',
-                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                        'Prefer': 'return=minimal'
                     }),
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({
+                        data: payload.data,
+                        updated_at: payload.updated_at,
+                        updated_by: payload.updated_by
+                    })
                 });
                 if (!res.ok) {
                     const errText = await res.text().catch(() => '');
-                    throw new Error(`HTTP ${res.status}${errText ? ' - ' + errText.slice(0, 120) : ''}`);
+                    throw new Error(`HTTP ${res.status} (${sizeKb} KB)${errText ? ' - ' + errText.slice(0, 100) : ''}`);
                 }
                 lastSyncTime = new Date().toLocaleString('id-ID');
                 saveAllToStorage();
-                updateSupabaseStatusUI(true, 'Tersinkron (Push Berhasil)');
-                showToast('Data & akun berhasil dikirim ke Supabase Cloud!', 'success');
+                updateSupabaseStatusUI(true, `Tersinkron (${sizeKb} KB)`);
+                showToast(`Data (${sizeKb} KB) berhasil dikirim ke Supabase Cloud!`, 'success');
             } catch (err) {
                 console.error('Supabase push error:', err);
                 updateSupabaseStatusUI(false, 'Gagal Push Data');
@@ -9701,6 +9719,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (document.getElementById('tab-data-retur')?.classList.contains('active')) renderDataReturTable();
             if (document.getElementById('tab-data-harga')?.classList.contains('active')) renderDataHargaTable();
             if (document.getElementById('tab-data-price-matching')?.classList.contains('active')) renderDataPriceMatchingTable();
+            if (document.getElementById('tab-master-admin')?.classList.contains('active')) renderAdminRatesTable();
         }
 
         async function syncSupabaseAutoMerge(silent = true) {
@@ -9750,8 +9769,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                         if (Array.isArray(d.stores) && d.stores.length) stores = Array.from(new Set([...stores, ...d.stores]));
                         if (Array.isArray(d.penerbitMasters)) penerbitMasters = mergeArrayByKey(penerbitMasters, d.penerbitMasters, (p, i) => String(p.nama || p.id || i).toLowerCase(), 'penerbitMasters');
                         if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = mergeArrayByKey(memberMasters, d.memberMasters, (m, i) => String(m.code || m.id || i).toLowerCase(), 'memberMasters');
-                        if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...d.adminRates, ...adminRates };
-                        if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...d.storeChannels, ...storeChannels };
+                        if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...adminRates, ...d.adminRates };
+                        if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...storeChannels, ...d.storeChannels };
                         if (Array.isArray(d.customChannelFees)) customChannelFees = mergeArrayByKey(customChannelFees, d.customChannelFees, (f, i) => f.id || f.label || i);
                         if (typeof d.gsheetsUrl === 'string' && d.gsheetsUrl) gsheetsUrl = d.gsheetsUrl;
                     }

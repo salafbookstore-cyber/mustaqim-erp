@@ -462,6 +462,20 @@
                         </button>
                     </div>
                 </div>
+                <button type="button" onclick="submitAccountRegistration()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-800 to-emerald-700 hover:from-blue-900 hover:to-emerald-800 text-white font-extrabold text-sm shadow-lg transition">
+                    DAFTAR AKUN BARU
+                </button>
+                <div id="reg-success-box" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5 text-xs">
+                    <div class="font-extrabold text-emerald-900">✅ Pendaftaran terkirim! Menunggu Approval Owner.</div>
+                    <p class="text-[11px] text-emerald-800">Kirim permintaan approval ke Owner melalui WhatsApp atau Email di bawah ini:</p>
+                    <div class="flex flex-wrap gap-2">
+                        <a id="reg-notify-wa-btn" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">📲 Kirim WA ke Owner</a>
+                        <a id="reg-notify-email-btn" href="#" target="_blank" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold">✉️ Kirim Email ke Owner</a>
+                    </div>
+                </div>
+                <p class="text-[11px] text-center text-slate-500">
+                    Sudah punya akun? <button type="button" onclick="switchAuthMode('login')" class="font-extrabold text-blue-700 underline">Masuk di sini</button>
+                </p>
             </div>
 
             <!-- PANEL 3: INPUT KODE AKTIVASI DARI OWNER -->

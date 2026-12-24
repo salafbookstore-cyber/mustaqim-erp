@@ -1162,6 +1162,8 @@
                                         <th class="px-2 py-3 w-16 bg-indigo-900">G2</th>
                                         <th class="px-2 py-3 w-16 bg-purple-900">G3</th>
                                         <th class="px-3 py-3 w-20">QTY</th>
+                                        <th class="px-3 py-3 text-right">HARGA ASLI</th>
+                                        <th class="px-2 py-3 w-20 text-center">DISC %</th>
                                         <th class="px-3 py-3 text-right">HARGA NET</th>
                                         <th class="px-3 py-3 text-right">SUBTOTAL</th>
                                         <th class="px-3 py-3 w-10">AKSI</th>
@@ -1348,7 +1350,8 @@
                                         <th class="px-3 py-3">SKU</th>
                                         <th class="px-3 py-3">PERUSAHAAN</th>
                                         <th class="px-3 py-3 min-w-[180px]">NAMA PRODUK</th>
-                                        <th class="px-3 py-3 text-right">HARGA ASLI</th>
+                                        <th class="hidden px-3 py-3 text-right">HARGA ASLI</th>
+                                        <th class="px-3 py-3 text-right bg-indigo-900">HARGA MARKUP</th>
                                         <th class="px-2.5 py-3 text-center">DISC BELI</th>
                                         <th class="px-3 py-3 text-right">HPP NET</th>
                                         <th class="px-2.5 py-3 text-center bg-emerald-600">DISC %</th>
@@ -5546,6 +5549,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 <td class="px-1 py-1.5 text-center"><input type="number" value="0" min="0" oninput="recalcKulakanTotals()" class="kul-g2 w-14 px-1 py-1 rounded border border-slate-200 text-center font-bold text-xs"></td>
                 <td class="px-1 py-1.5 text-center"><input type="number" value="0" min="0" oninput="recalcKulakanTotals()" class="kul-g3 w-14 px-1 py-1 rounded border border-slate-200 text-center font-bold text-xs"></td>
                 <td class="px-2 py-1.5 text-center"><input type="number" value="1" min="1" oninput="recalcKulakanTotals()" onkeydown="if(event.key==='Enter'){event.preventDefault(); const tr=this.closest('tr'); let nextTr=tr?.nextElementSibling; if(!nextTr){nextTr=addKulakanRow(); renumberKulakanRows();} const nextQty=nextTr?.querySelector('.kul-qty'); if(nextQty){nextQty.focus(); nextQty.select();}}" class="kul-qty w-16 px-1.5 py-1 rounded border border-slate-300 text-center font-black text-xs"></td>
+                <td class="px-2 py-1.5 text-right"><input type="text" value="0" oninput="formatNumericInput(this); recalcKulakanRowFromAsliDisc(this.closest('tr'));" class="kul-harga-asli w-24 px-2 py-1 rounded border border-slate-300 text-right font-bold text-xs"></td>
+                <td class="px-1.5 py-1.5 text-center"><input type="number" value="0" step="0.1" min="0" max="100" oninput="recalcKulakanRowFromAsliDisc(this.closest('tr'));" class="kul-disc w-16 px-1.5 py-1 rounded border border-slate-300 text-center font-bold text-xs"></td>
                 <td class="px-2 py-1.5 text-right"><input type="text" value="0" oninput="this.dataset.manual='1'; formatNumericInput(this); recalcKulakanTotals();" class="kul-harga w-28 px-2 py-1 rounded border border-slate-300 text-right font-bold text-xs"></td>
                 <td class="px-3 py-2 text-right font-black text-slate-900 kul-subtotal">0</td>
                 <td class="px-2 py-2 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberKulakanRows(); recalcKulakanTotals();" class="text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
@@ -5574,6 +5579,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
 
             const pnbInp = tr.querySelector('.kul-penerbit');
             const judulInp = tr.querySelector('.kul-judul');
+            const hargaAsliInp = tr.querySelector('.kul-harga-asli');
+            const discInp = tr.querySelector('.kul-disc');
             const hargaInp = tr.querySelector('.kul-harga');
 
             if (pnbInp) pnbInp.value = m.penerbit || '';
@@ -5582,9 +5589,15 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (prevSku !== nextSku && hargaInp) {
                 delete hargaInp.dataset.manual;
             }
+            const hargaAsli = Number(m.harga) || 0;
+            const disBeli = Number(m.dis) || 0;
+            if (hargaAsliInp && (prevSku !== nextSku || !parseAngka(hargaAsliInp.value))) {
+                hargaAsliInp.value = formatRibuan(hargaAsli);
+            }
+            if (discInp && (prevSku !== nextSku || discInp.value === '' || Number(discInp.value) === 0)) {
+                discInp.value = String(disBeli);
+            }
             if (hargaInp && !hargaInp.dataset.manual) {
-                const hargaAsli = Number(m.harga) || 0;
-                const disBeli = Number(m.dis) || 0;
                 const netUnit = Math.round(hargaAsli * (1 - disBeli / 100));
                 hargaInp.value = formatRibuan(netUnit);
             }
@@ -5597,6 +5610,19 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
 
             recalcKulakanTotals();
         }
+
+        function recalcKulakanRowFromAsliDisc(tr) {
+            if (!tr) return;
+            const hargaAsli = Math.max(0, parseAngka(tr.querySelector('.kul-harga-asli')?.value));
+            const discPct = Math.max(0, Math.min(100, Number(String(tr.querySelector('.kul-disc')?.value || '0').replace(',', '.')) || 0));
+            const hargaInp = tr.querySelector('.kul-harga');
+            if (hargaInp) {
+                delete hargaInp.dataset.manual;
+                hargaInp.value = formatRibuan(Math.round(hargaAsli * (1 - discPct / 100)));
+            }
+            recalcKulakanTotals();
+        }
+        window.recalcKulakanRowFromAsliDisc = recalcKulakanRowFromAsliDisc;
 
         function recalcKulakanTotals() {
             let grandTotal = 0;
@@ -7288,6 +7314,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 const g2 = Math.max(0, Number(tr.querySelector('.kul-g2')?.value) || 0);
                 const g3 = Math.max(0, Number(tr.querySelector('.kul-g3')?.value) || 0);
                 const qty = Math.max(0, Number(tr.querySelector('.kul-qty')?.value) || 0);
+                const hargaAsliRow = Math.max(0, parseAngka(tr.querySelector('.kul-harga-asli')?.value));
+                const discPctRow = Math.max(0, Math.min(100, Number(String(tr.querySelector('.kul-disc')?.value || '0').replace(',', '.')) || 0));
                 const harga = Math.max(0, parseAngka(tr.querySelector('.kul-harga')?.value));
                 if (!rawSku && !judul) return;
 
@@ -7313,8 +7341,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                     judul: judul || (master?.judul || '-'),
                     qty: qty || 1,
                     harga,
-                    hargaAsli: master ? (Number(master.harga) || harga) : harga,
-                    discPct: master ? (Number(master.dis) || 0) : 0,
+                    hargaAsli: hargaAsliRow || (master ? (Number(master.harga) || harga) : harga),
+                    discPct: discPctRow || (master ? (Number(master.dis) || 0) : 0),
                     total,
                     dibayar: status === 'Lunas' ? total : 0,
                     status
@@ -8351,6 +8379,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 el.id === 'harga-search-input' ||
                 el.id === 'filter-harga-search' ||
                 el.id === 'cek-stok-search' ||
+                el.id === 'master-search-input' ||
                 el.classList.contains('wa-sku') ||
                 el.classList.contains('penj-sku') ||
                 el.classList.contains('kul-sku') ||
@@ -8464,6 +8493,10 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (targetInput.id === 'cek-stok-search' && typeof renderCekStokTable === 'function') {
                 cekStokPage = 1;
                 renderCekStokTable();
+                return;
+            }
+            if (targetInput.id === 'master-search-input' && typeof renderMasterTable === 'function') {
+                renderMasterTable();
                 return;
             }
             if (targetInput.classList.contains('kul-sku')) {
@@ -9120,6 +9153,31 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             };
         }
 
+        function calcHargaMarkup(hargaAsli) {
+            const h = Math.max(0, Number(hargaAsli) || 0);
+            if (h <= 0) return 0;
+            if (h < 5000) return h + 4000;
+            if (h < 15000) return h + 7500;
+            if (h < 30000) return h + 12000;
+            if (h < 50000) return h + 17000;
+            if (h < 75000) return h + 25000;
+            if (h < 100000) return h + 30000;
+            if (h < 150000) return h + 40000;
+            if (h < 200000) return h + 60000;
+            if (h < 300000) return h + 80000;
+            if (h < 500000) return h + 110000;
+            if (h < 750000) return h + 150000;
+            if (h < 1000000) return h + 300000;
+            if (h < 1500000) return h + 500000;
+            if (h < 2000000) return h + 750000;
+            if (h < 2500000) return h + 1000000;
+            if (h < 3000000) return h + 1500000;
+            if (h < 5000000) return h + 2000000;
+            if (h < 10000000) return h + 3500000;
+            return h;
+        }
+        window.calcHargaMarkup = calcHargaMarkup;
+
         function selectHargaMasterItem(rawVal) {
             const item = findMasterItemByQuery(rawVal);
             const input = document.getElementById('harga-search-input');
@@ -9243,6 +9301,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             const toko = document.getElementById('harga-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
             const m = selectedHargaItem;
             const hargaAsli = m ? (Number(m.harga) || 0) : 0;
+            const hargaMarkup = calcHargaMarkup(hargaAsli);
             const disBeli = m ? (Number(m.dis) || 0) : 0;
             const hargaDisc = m ? Math.round(hargaAsli * (1 - disBeli / 100)) : 0;
             const hppUnit = hargaDisc;
@@ -9299,7 +9358,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                         <td class="px-3 py-2 font-black text-blue-700 border-r border-slate-200">${escapeHTML(m?.sku || '-')}</td>
                         <td class="px-3 py-2 font-bold border-r border-slate-200 whitespace-nowrap">${escapeHTML(m?.penerbit || '-')}</td>
                         <td class="px-3 py-2 font-extrabold border-r border-slate-200">${escapeHTML(m?.judul || '-')}</td>
-                        <td class="px-3 py-2 text-right font-bold border-r border-slate-200">${formatRibuan(hargaAsli)}</td>
+                        <td class="hidden px-3 py-2 text-right font-bold border-r border-slate-200">${formatRibuan(hargaAsli)}</td>
+                        <td class="px-3 py-2 text-right font-black text-indigo-800 bg-indigo-50/70 border-r border-slate-200">${formatRibuan(hargaMarkup)}</td>
                         <td class="px-2.5 py-2 text-center font-bold border-r border-slate-200">${disBeli}%</td>
                         <td class="px-3 py-2 text-right font-bold border-r border-slate-200">${formatRibuan(hargaDisc)}</td>
                         <td class="px-2 py-1.5 text-center bg-emerald-50/60 border-r border-slate-200">

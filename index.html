@@ -10491,7 +10491,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
         function calcUmBreakdown(harga, hppUnit, rates) {
             const admin = Math.round(harga * (rates.admin / 100));
             const ongkir = Math.round(harga * (rates.ongkir / 100));
-            const aff = Math.round(harga * ((rates.aff || rates.discAff || 0) / 100));
+            const aff = Math.round(harga * ((rates.discAff || 0) / 100));
             const live = Math.round(harga * (rates.live / 100));
             const pajak = Math.round(harga * (rates.pajak / 100));
             const promo = Math.round(harga * (rates.promo / 100));

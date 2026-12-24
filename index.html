@@ -9732,56 +9732,69 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
 
         async function syncSupabaseAutoMerge(silent = true) {
             const cfg = getSupabaseConfig();
-            if (!cfg?.url || !cfg?.key || cloudSyncBusy) return;
+            if (!cfg?.url || !cfg?.key) {
+                if (!silent) showToast('URL atau Key Supabase belum diisi.', 'warning');
+                return;
+            }
+            if (cloudSyncBusy) {
+                if (!silent) showToast('Sinkronisasi sedang berjalan, tunggu sebentar...', 'info');
+                return;
+            }
             cloudSyncBusy = true;
+            if (!silent) {
+                updateSupabaseStatusUI(false, 'Menyinkronkan...');
+                showToast('Sedang menyinkronkan data dengan Cloud...', 'info');
+            }
             try {
                 const baseUrl = String(cfg.url).replace(/\/+$/, '');
                 const headers = buildSupabaseHeaders(cfg.key);
 
                 // 1. Tarik & gabungkan data terbaru dari Cloud (termasuk barang baru dari komputer lain)
                 const res = await fetch(`${baseUrl}/rest/v1/erp_state?id=eq.main&select=data,updated_at`, { headers });
-                if (res.ok) {
-                    const rows = await res.json();
-                    const d = rows?.[0]?.data;
-                    if (d && typeof d === 'object') {
-                        if (d.deletedIds && typeof d.deletedIds === 'object') {
-                            Object.keys(d.deletedIds).forEach(bucket => {
-                                const arr = Array.isArray(d.deletedIds[bucket]) ? d.deletedIds[bucket] : [];
-                                arr.forEach(k => recordDeletedKey(bucket, k));
-                            });
-                        }
-                        if (Array.isArray(d.masterItems)) masterItems = mergeArrayByKey(masterItems, d.masterItems, (m, i) => String(m.sku || m.id || i).trim().toUpperCase(), 'masterItems');
-                        if (Array.isArray(d.penjualanList)) penjualanList = mergeArrayByKey(penjualanList, d.penjualanList, (p, i) => p.id || i, 'penjualanList');
-                        if (Array.isArray(d.kulakanList)) kulakanList = mergeArrayByKey(kulakanList, d.kulakanList, (k, i) => k.id || i, 'kulakanList');
-                        if (Array.isArray(d.pencairanList)) pencairanList = mergeArrayByKey(pencairanList, d.pencairanList, (c, i) => c.id || i, 'pencairanList');
-                        if (Array.isArray(d.returList)) returList = mergeArrayByKey(returList, d.returList, (r, i) => r.id || i, 'returList');
-                        if (Array.isArray(d.savedHargaList)) {
-                            savedHargaList = mergeArrayByKey(
-                                savedHargaList,
-                                d.savedHargaList,
-                                (h, i) => `${h.toko || ''}|${h.marketplace || ''}|${String(h.sku || '').toUpperCase()}|${h.id || i}`,
-                                'savedHargaList'
-                            );
-                        }
-                        if (Array.isArray(d.priceMatchingList)) priceMatchingList = mergeArrayByKey(priceMatchingList, d.priceMatchingList, (pm, i) => pm.id || i, 'priceMatchingList');
-                        if (Array.isArray(d.kasList)) kasList = mergeArrayByKey(kasList, d.kasList, (k, i) => k.id || i, 'kasList');
-                        if (Array.isArray(d.kasbonList)) kasbonList = mergeArrayByKey(kasbonList, d.kasbonList, (k, i) => k.id || i, 'kasbonList');
-                        if (Array.isArray(d.payrollList)) payrollList = mergeArrayByKey(payrollList, d.payrollList, (p, i) => p.id || i, 'payrollList');
-                        if (Array.isArray(d.konsinyasiList)) konsinyasiList = mergeArrayByKey(konsinyasiList, d.konsinyasiList, (k, i) => k.id || i, 'konsinyasiList');
-                        if (Array.isArray(d.returSupplierList)) returSupplierList = mergeArrayByKey(returSupplierList, d.returSupplierList, (r, i) => r.id || i, 'returSupplierList');
-                        if (Array.isArray(d.gudangMutasiList)) gudangMutasiList = mergeArrayByKey(gudangMutasiList, d.gudangMutasiList, (g, i) => g.id || i, 'gudangMutasiList');
-                        if (Array.isArray(d.asetTetapList)) asetTetapList = mergeArrayByKey(asetTetapList, d.asetTetapList, (a, i) => a.id || i, 'asetTetapList');
-                        if (Array.isArray(d.closedPeriods)) closedPeriods = mergeArrayByKey(closedPeriods, d.closedPeriods, (c, i) => c.period || i);
-                        if (Array.isArray(d.auditLogList)) auditLogList = mergeArrayByKey(auditLogList, d.auditLogList, (a, i) => a.id || `${a.time || ''}-${i}`);
-                        if (Array.isArray(d.userAccounts)) userAccounts = mergeArrayByKey(userAccounts, d.userAccounts, (u, i) => String(u.email || u.id || i).toLowerCase());
-                        if (Array.isArray(d.stores) && d.stores.length) stores = Array.from(new Set([...stores, ...d.stores]));
-                        if (Array.isArray(d.penerbitMasters)) penerbitMasters = mergeArrayByKey(penerbitMasters, d.penerbitMasters, (p, i) => String(p.nama || p.id || i).toLowerCase(), 'penerbitMasters');
-                        if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = mergeArrayByKey(memberMasters, d.memberMasters, (m, i) => String(m.code || m.id || i).toLowerCase(), 'memberMasters');
-                        if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...adminRates, ...d.adminRates };
-                        if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...storeChannels, ...d.storeChannels };
-                        if (Array.isArray(d.customChannelFees)) customChannelFees = mergeArrayByKey(customChannelFees, d.customChannelFees, (f, i) => f.id || f.label || i);
-                        if (typeof d.gsheetsUrl === 'string' && d.gsheetsUrl) gsheetsUrl = d.gsheetsUrl;
+                if (!res.ok) {
+                    const errTxt = await res.text().catch(() => '');
+                    throw new Error(`Pull gagal (HTTP ${res.status})${errTxt ? ' - ' + errTxt.slice(0, 80) : ''}`);
+                }
+                const rows = await res.json();
+                const d = rows?.[0]?.data;
+                if (d && typeof d === 'object') {
+                    if (d.deletedIds && typeof d.deletedIds === 'object') {
+                        Object.keys(d.deletedIds).forEach(bucket => {
+                            const arr = Array.isArray(d.deletedIds[bucket]) ? d.deletedIds[bucket] : [];
+                            arr.forEach(k => recordDeletedKey(bucket, k));
+                        });
                     }
+                    if (Array.isArray(d.masterItems)) masterItems = mergeArrayByKey(masterItems, d.masterItems, (m, i) => String(m.sku || m.id || i).trim().toUpperCase(), 'masterItems');
+                    if (Array.isArray(d.penjualanList)) penjualanList = mergeArrayByKey(penjualanList, d.penjualanList, (p, i) => p.id || i, 'penjualanList');
+                    if (Array.isArray(d.kulakanList)) kulakanList = mergeArrayByKey(kulakanList, d.kulakanList, (k, i) => k.id || i, 'kulakanList');
+                    if (Array.isArray(d.pencairanList)) pencairanList = mergeArrayByKey(pencairanList, d.pencairanList, (c, i) => c.id || i, 'pencairanList');
+                    if (Array.isArray(d.returList)) returList = mergeArrayByKey(returList, d.returList, (r, i) => r.id || i, 'returList');
+                    if (Array.isArray(d.savedHargaList)) {
+                        savedHargaList = mergeArrayByKey(
+                            savedHargaList,
+                            d.savedHargaList,
+                            (h, i) => `${h.toko || ''}|${h.marketplace || ''}|${String(h.sku || '').toUpperCase()}|${h.id || i}`,
+                            'savedHargaList'
+                        );
+                    }
+                    if (Array.isArray(d.priceMatchingList)) priceMatchingList = mergeArrayByKey(priceMatchingList, d.priceMatchingList, (pm, i) => pm.id || i, 'priceMatchingList');
+                    if (Array.isArray(d.kasList)) kasList = mergeArrayByKey(kasList, d.kasList, (k, i) => k.id || i, 'kasList');
+                    if (Array.isArray(d.kasbonList)) kasbonList = mergeArrayByKey(kasbonList, d.kasbonList, (k, i) => k.id || i, 'kasbonList');
+                    if (Array.isArray(d.payrollList)) payrollList = mergeArrayByKey(payrollList, d.payrollList, (p, i) => p.id || i, 'payrollList');
+                    if (Array.isArray(d.konsinyasiList)) konsinyasiList = mergeArrayByKey(konsinyasiList, d.konsinyasiList, (k, i) => k.id || i, 'konsinyasiList');
+                    if (Array.isArray(d.returSupplierList)) returSupplierList = mergeArrayByKey(returSupplierList, d.returSupplierList, (r, i) => r.id || i, 'returSupplierList');
+                    if (Array.isArray(d.gudangMutasiList)) gudangMutasiList = mergeArrayByKey(gudangMutasiList, d.gudangMutasiList, (g, i) => g.id || i, 'gudangMutasiList');
+                    if (Array.isArray(d.asetTetapList)) asetTetapList = mergeArrayByKey(asetTetapList, d.asetTetapList, (a, i) => a.id || i, 'asetTetapList');
+                    if (Array.isArray(d.closedPeriods)) closedPeriods = mergeArrayByKey(closedPeriods, d.closedPeriods, (c, i) => c.period || i);
+                    if (Array.isArray(d.auditLogList)) auditLogList = mergeArrayByKey(auditLogList, d.auditLogList, (a, i) => a.id || `${a.time || ''}-${i}`);
+                    if (Array.isArray(d.userAccounts)) userAccounts = mergeArrayByKey(userAccounts, d.userAccounts, (u, i) => String(u.email || u.id || i).toLowerCase());
+                    if (Array.isArray(d.stores) && d.stores.length) stores = Array.from(new Set([...stores, ...d.stores]));
+                    if (Array.isArray(d.penerbitMasters)) penerbitMasters = mergeArrayByKey(penerbitMasters, d.penerbitMasters, (p, i) => String(p.nama || p.id || i).toLowerCase(), 'penerbitMasters');
+                    if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = mergeArrayByKey(memberMasters, d.memberMasters, (m, i) => String(m.code || m.id || i).toLowerCase(), 'memberMasters');
+                    if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...adminRates, ...d.adminRates };
+                    if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...storeChannels, ...d.storeChannels };
+                    if (Array.isArray(d.customChannelFees)) customChannelFees = mergeArrayByKey(customChannelFees, d.customChannelFees, (f, i) => f.id || f.label || i);
+                    if (typeof d.gsheetsUrl === 'string' && d.gsheetsUrl) gsheetsUrl = d.gsheetsUrl;
                 }
 
                 ensureDefaultOwnerAccount();
@@ -9794,26 +9807,35 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedPayload));
                 } catch (e) {}
 
-                await fetch(`${baseUrl}/rest/v1/erp_state?on_conflict=id`, {
+                const bodyStr = JSON.stringify({
+                    id: 'main',
+                    data: mergedPayload,
+                    updated_at: new Date().toISOString(),
+                    updated_by: currentLoggedInUser?.email || 'auto-merge'
+                });
+                const sizeKb = Math.round(bodyStr.length / 1024);
+
+                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state?on_conflict=id`, {
                     method: 'POST',
                     headers: buildSupabaseHeaders(cfg.key, {
                         'Content-Type': 'application/json',
                         'Prefer': 'resolution=merge-duplicates,return=minimal'
                     }),
-                    body: JSON.stringify({
-                        id: 'main',
-                        data: mergedPayload,
-                        updated_at: new Date().toISOString(),
-                        updated_by: currentLoggedInUser?.email || 'auto-merge'
-                    })
+                    body: bodyStr
                 });
+                if (!pushRes.ok) {
+                    const errTxt = await pushRes.text().catch(() => '');
+                    throw new Error(`Push gagal (HTTP ${pushRes.status}, ${sizeKb} KB)${errTxt ? ' - ' + errTxt.slice(0, 80) : ''}`);
+                }
 
                 lastSyncTime = new Date().toLocaleString('id-ID');
                 refreshActiveVisibleTables();
-                updateSupabaseStatusUI(true, 'Auto-Merge Aktif');
-                if (!silent) showToast('Data tersinkron otomatis dengan Cloud!', 'success');
+                updateSupabaseStatusUI(true, `Tersinkron (${sizeKb} KB)`);
+                if (!silent) showToast(`Berhasil disinkronkan dengan Cloud! (${sizeKb} KB)`, 'success');
             } catch (e) {
                 console.warn('Auto-merge Supabase gagal:', e);
+                updateSupabaseStatusUI(false, 'Gagal Sinkron');
+                if (!silent) showToast(`Gagal sinkronisasi: ${e.message || 'Cek koneksi internet / Supabase.'}`, 'error');
             } finally {
                 cloudSyncBusy = false;
             }

@@ -3489,6 +3489,7 @@
             memberMasters: []
         };
         let lastSyncTime = '';
+        let settingsUpdatedAt = 0;
         let stores = ['Toko Buku Salaf', 'Raja Buku Islam', 'Mustaqim BookStore'];
         let penerbitMasters = [];
         let memberMasters = [
@@ -3859,7 +3860,7 @@
                 auditLogList: trimmedAudit,
                 ppnNsfpMap, asetTetapList, closedPeriods,
                 deletedIds: trimmedDeleted,
-                lastSyncTime, stores, penerbitMasters, memberMasters, adminRates,
+                lastSyncTime, settingsUpdatedAt, stores, penerbitMasters, memberMasters, adminRates,
                 storeChannels, customChannelFees, userAccounts, gsheetsUrl
             };
         }
@@ -3909,6 +3910,7 @@
                         deletedIds = { ...deletedIds, ...d.deletedIds };
                     }
                     if (typeof d.lastSyncTime === 'string') lastSyncTime = d.lastSyncTime;
+                    if (typeof d.settingsUpdatedAt === 'number') settingsUpdatedAt = d.settingsUpdatedAt;
                     if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
                     if (Array.isArray(d.penerbitMasters)) penerbitMasters = d.penerbitMasters;
                     if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = d.memberMasters;
@@ -6585,6 +6587,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (!storeChannels[st]) storeChannels[st] = {};
             const current = storeChannels[st][mp] !== false;
             storeChannels[st][mp] = !current;
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             renderStoreList();
             if (document.getElementById('harga-toko-select')?.value === st) {
@@ -6623,10 +6626,8 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                                     const active = !(storeChannels[s] && storeChannels[s][mp] === false);
                                     return `
                                         <td class="px-2 py-2 border border-slate-200 text-center">
-                                            <button type="button" onclick="toggleStoreChannel(${i}, '${mp}')" title="Klik untuk ubah status ${escapeHTML(s)} di ${escapeHTML(mp)}" class="w-8 h-8 rounded-lg font-black text-sm inline-flex items-center justify-center transition ${active ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200'}">
-                                                ${active ? '✔' : '✘'}
-                                            </button>
-                                        </td>
+                                    <button type="button" onclick="delete storeChannels[stores[${i}]]; stores=stores.filter((_,idx)=>idx!==${i}); settingsUpdatedAt=Date.now(); saveAllToStorage(); populateAllDropdowns(); renderStoreList(); renderAdminRatesTable();" title="Hapus Toko" class="text-rose-500 hover:text-rose-700 font-black px-1">✕</button>
+                                </td>
                                     `;
                                 }).join('')}
                                 <td class="px-2 py-2 border border-slate-200 text-center">
@@ -8748,6 +8749,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             }
             stores.push(clean);
             ensureDefaultAdminRates();
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             populateAllDropdowns();
             renderStoreList();
@@ -8825,6 +8827,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 num = Math.max(0, Number(String(rawVal ?? '0').replace(',', '.')) || 0);
             }
             adminRates[toko][mp][field] = num;
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             if (typeof recalcHitungHargaTable === 'function') recalcHitungHargaTable();
             if (typeof recalcUpdateMassalTable === 'function') recalcUpdateMassalTable();
@@ -8846,6 +8849,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 ? Math.max(0, parseAngka(rawVal))
                 : Math.max(0, Number(String(rawVal ?? '0').replace(',', '.')) || 0);
             adminRates[toko][mp].custom[feeId] = num;
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             if (typeof recalcHitungHargaTable === 'function') recalcHitungHargaTable();
             if (typeof recalcUpdateMassalTable === 'function') recalcUpdateMassalTable();
@@ -8861,6 +8865,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             const type = String(tipeRaw).trim().toLowerCase() === 'fixed' ? 'fixed' : 'pct';
             const id = 'fee-' + Date.now();
             customChannelFees.push({ id, label: label.trim(), type });
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             renderAdminRatesTable();
             showToast(`Kolom biaya "${label.trim()}" ditambahkan.`, 'success');
@@ -8869,6 +8874,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
 
         function deleteCustomChannelFee(feeId) {
             customChannelFees = customChannelFees.filter(f => f.id !== feeId);
+            settingsUpdatedAt = Date.now();
             saveAllToStorage();
             renderAdminRatesTable();
             if (typeof recalcHitungHargaTable === 'function') recalcHitungHargaTable();
@@ -9736,6 +9742,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (document.getElementById('tab-data-retur')?.classList.contains('active')) renderDataReturTable();
             if (document.getElementById('tab-data-harga')?.classList.contains('active')) renderDataHargaTable();
             if (document.getElementById('tab-data-price-matching')?.classList.contains('active')) renderDataPriceMatchingTable();
+            if (document.getElementById('tab-master-toko')?.classList.contains('active')) renderStoreList();
             if (document.getElementById('tab-master-admin')?.classList.contains('active')) renderAdminRatesTable();
         }
 
@@ -9797,11 +9804,20 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                     if (Array.isArray(d.closedPeriods)) closedPeriods = mergeArrayByKey(closedPeriods, d.closedPeriods, (c, i) => c.period || i);
                     if (Array.isArray(d.auditLogList)) auditLogList = mergeArrayByKey(auditLogList, d.auditLogList, (a, i) => a.id || `${a.time || ''}-${i}`);
                     if (Array.isArray(d.userAccounts)) userAccounts = mergeArrayByKey(userAccounts, d.userAccounts, (u, i) => String(u.email || u.id || i).toLowerCase());
-                    if (Array.isArray(d.stores) && d.stores.length && (!Array.isArray(stores) || stores.length === 0)) stores = d.stores;
+                    const remoteSettingsTs = Number(d.settingsUpdatedAt) || 0;
+                    const localSettingsTs = Number(settingsUpdatedAt) || 0;
+                    if (remoteSettingsTs > localSettingsTs) {
+                        if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
+                        if (d.adminRates && typeof d.adminRates === 'object') adminRates = d.adminRates;
+                        if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = d.storeChannels;
+                        settingsUpdatedAt = remoteSettingsTs;
+                    } else if (remoteSettingsTs === localSettingsTs) {
+                        if (Array.isArray(d.stores) && d.stores.length && (!Array.isArray(stores) || stores.length === 0)) stores = d.stores;
+                        if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...d.adminRates, ...adminRates };
+                        if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...d.storeChannels, ...storeChannels };
+                    }
                     if (Array.isArray(d.penerbitMasters)) penerbitMasters = mergeArrayByKey(penerbitMasters, d.penerbitMasters, (p, i) => String(p.nama || p.id || i).toLowerCase(), 'penerbitMasters');
                     if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = mergeArrayByKey(memberMasters, d.memberMasters, (m, i) => String(m.code || m.id || i).toLowerCase(), 'memberMasters');
-                    if (d.adminRates && typeof d.adminRates === 'object') adminRates = { ...d.adminRates, ...adminRates };
-                    if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = { ...d.storeChannels, ...storeChannels };
                     if (Array.isArray(d.customChannelFees)) customChannelFees = mergeArrayByKey(customChannelFees, d.customChannelFees, (f, i) => f.id || f.label || i);
                     if (typeof d.gsheetsUrl === 'string' && d.gsheetsUrl) gsheetsUrl = d.gsheetsUrl;
                 }

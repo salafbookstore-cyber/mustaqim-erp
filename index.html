@@ -637,6 +637,17 @@
                 </div>
             </div>
 
+            <!-- GROUP ABSENSI (TERPISAH DARI KEUANGAN) -->
+            <div class="sidebar-group">
+                <button type="button" onclick="toggleSidebarGroup(this)" class="w-full px-3.5 py-2.5 rounded-xl text-pink-200 hover:bg-pink-400/15 flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><span>📅</span><span>ABSENSI</span></span>
+                    <span class="sidebar-chevron text-[10px] text-pink-200">▼</span>
+                </button>
+                <div class="sidebar-submenu pl-3 pr-1 py-1 space-y-0.5">
+                    <button type="button" data-nav="tab-absensi-live" onclick="switchTab('tab-absensi-live')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-pink-100 hover:bg-pink-400/15 flex items-center gap-2">🎥 Absensi Marketing Live</button>
+                </div>
+            </div>
+
             <!-- GROUP AKUNTANSI & AUDIT -->
             <div class="sidebar-group">
                 <button type="button" onclick="toggleSidebarGroup(this)" class="w-full px-3.5 py-2.5 rounded-xl text-blue-100 hover:bg-white/10 flex items-center justify-between transition">
@@ -687,6 +698,10 @@
                     <button type="button" data-nav="tab-master-member" onclick="switchTab('tab-master-member')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-blue-100/90 hover:bg-white/10 flex items-center justify-between">
                         <span>👥 Data Member</span>
                         <span id="badge-member" class="px-2 py-0.5 rounded-full bg-teal-500/25 text-teal-200 text-[10px] font-black">0</span>
+                    </button>
+                    <button type="button" data-nav="tab-master-karyawan" onclick="switchTab('tab-master-karyawan')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-pink-200 hover:bg-pink-400/15 flex items-center justify-between">
+                        <span>👤 Daftar Nama Karyawan</span>
+                        <span id="badge-karyawan" class="px-2 py-0.5 rounded-full bg-pink-500/25 text-pink-200 text-[10px] font-black">0</span>
                     </button>
                     <button type="button" data-nav="tab-devices" onclick="switchTab('tab-devices')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-blue-100/90 hover:bg-white/10 flex items-center gap-2">👥 Manajemen Akun & Approval</button>
                     <button type="button" data-nav="tab-backup-restore" onclick="switchTab('tab-backup-restore')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-amber-200 hover:bg-amber-400/15 flex items-center gap-2">💾 Backup & Restore Data</button>
@@ -854,6 +869,7 @@
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <input type="text" id="prayer-city-input" placeholder="Kota (mis: Bogor)" class="w-32 sm:w-40 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-900 outline-none focus:border-emerald-600">
                             <button type="button" onclick="savePrayerCity()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold transition">Atur Kota</button>
+                            <button type="button" onclick="detectPrayerLocation(true)" title="Deteksi otomatis lokasi komputer/PC" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold transition">📍 Deteksi Lokasi</button>
                             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold cursor-pointer">
                                 <input type="checkbox" id="prayer-adzan-toggle" onchange="toggleAdzanSetting()" class="w-3.5 h-3.5 accent-emerald-600">
                                 <span>Adzan Otomatis</span>
@@ -2216,6 +2232,79 @@
                 </div>
             </section>
 
+            <!-- ==================== TAB: ABSENSI KARYAWAN BAGIAN MARKETING LIVE ==================== -->
+            <section id="tab-absensi-live" class="tab-panel space-y-4">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-pink-900 via-rose-800 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">🎥 ABSENSI KARYAWAN BAGIAN MARKETING LIVE</h2>
+                            <p class="text-xs text-pink-200">Absen wajah (kamera), jam kerja &amp; lembur otomatis, pendapatan live, perizinan, dan catatan ibadah</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openFaceAttendanceModal()" class="px-4 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah Sekarang</button>
+                            <button type="button" onclick="printAbsensiLive()" class="px-3.5 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
+                            <button type="button" onclick="exportAbsensiLiveExcel()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
+                        </div>
+                    </div>
+                    <div class="p-4 sm:p-6 space-y-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-pink-50/70 p-4 rounded-2xl border border-pink-200">
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Nama Karyawan</label>
+                                <input type="text" id="abs-live-nama" list="abs-live-nama-list" onchange="renderAbsensiLiveTable()" value="" placeholder="Otomatis dari email login / pilih..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                                <datalist id="abs-live-nama-list"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Jabatan</label>
+                                <input type="text" id="abs-live-jabatan" onchange="renderAbsensiLiveTable()" value="Marketing Live" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Bulan &amp; Tahun</label>
+                                <input type="month" id="abs-live-bulan" onchange="renderAbsensiLiveTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-slate-300 rounded-2xl">
+                            <table class="w-full text-[11px] text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800 text-white font-black uppercase text-center">
+                                        <th rowspan="2" class="px-2 py-2 border border-slate-400 !bg-slate-800 !text-white">TGL</th>
+                                        <th rowspan="2" class="px-2 py-2 border border-slate-400 !bg-slate-800 !text-white">HARI</th>
+                                        <th rowspan="2" class="px-2 py-2 border border-slate-400 !bg-slate-800 !text-white">MASUK</th>
+                                        <th colspan="6" class="px-2 py-2 border border-slate-400 !bg-slate-900 !text-white">SESI KERJA</th>
+                                        <th colspan="5" class="px-2 py-2 border border-slate-400 !bg-amber-900 !text-white">PERIZINAN</th>
+                                        <th colspan="4" class="px-2 py-2 border border-slate-400 !bg-emerald-900 !text-white">IBADAH</th>
+                                        <th rowspan="2" class="px-2 py-2 border border-slate-400 !bg-slate-800 !text-white">FOTO</th>
+                                    </tr>
+                                    <tr class="text-[10px] font-extrabold text-center">
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-emerald-200 text-slate-900">Jam Mulai</th>
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-emerald-200 text-slate-900">Jam Selesai</th>
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-yellow-300 text-slate-900">Pendapatan</th>
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-rose-300 text-slate-900">Mulai Lembur</th>
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-rose-300 text-slate-900">Selesai Lembur</th>
+                                        <th class="px-1.5 py-1.5 border border-slate-300 bg-yellow-300 text-slate-900">Pendapatan</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-slate-100">Sakit</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-slate-100">Izin</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-slate-100">Alpa</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-slate-100">Lain</th>
+                                        <th class="px-2 py-1.5 border border-slate-300 bg-slate-100 min-w-[110px]">Ket. Izin</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-emerald-50">Qiyam</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-emerald-50">Dhuha</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-emerald-50">Quran</th>
+                                        <th class="px-1 py-1.5 border border-slate-300 bg-emerald-50">Kajian</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="absensi-live-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="absensi-live-summary" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                        <div class="p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-center font-black italic text-emerald-950 text-xs sm:text-sm">
+                            "Jadikan setiap tugas sebagai ladang pahala, bukan sekadar rutinitas"
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         <!-- ==================== TAB: AKUNTANSI — JURNAL UMUM ==================== -->
         <section id="tab-akuntansi-jurnal" class="tab-panel space-y-4">
             <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
@@ -2923,35 +3012,78 @@
         <!-- ==================== TAB: DATA MEMBER ==================== -->
         <section id="tab-master-member" class="tab-panel space-y-4">
             <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="bg-gradient-to-r from-teal-900 via-emerald-800 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">👥 DATA MEMBER</h2>
-                        <p class="text-xs text-teal-200">Daftar member / pelanggan WA &amp; Offline beserta akumulasi total orderan</p>
+                        <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">👥 DATA MEMBER &amp; PELANGGAN</h2>
+                        <p class="text-xs text-teal-200">Kelola data member, reseller, agen, dan total riwayat orderan masing-masing pelanggan</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="openModal('modal-add-member')" class="px-4 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow">+ Tambah Member</button>
-                        <button type="button" onclick="exportMemberExcel()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Export Excel</button>
+                        <button type="button" onclick="openModal('modal-add-member')" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">+ Tambah Member</button>
+                        <button type="button" onclick="exportMemberExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
                     </div>
                 </div>
-                <div class="p-4 sm:p-6 space-y-3">
-                    <input type="text" id="member-search-input" oninput="renderMemberMasterTable()" placeholder="Cari ID / Nama / Alamat / No. HP / Email..." class="w-full sm:w-80 px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none focus:border-teal-600">
+                <div class="p-4 sm:p-6 space-y-3 text-xs">
+                    <input type="text" id="member-search-input" oninput="renderMemberMasterTable()" placeholder="Cari ID Member / Nama / Alamat / No. HP / Email..." class="w-full sm:w-96 px-4 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-teal-600">
                     <div class="overflow-x-auto border border-slate-200 rounded-2xl">
                         <table class="w-full text-xs text-left border-collapse">
                             <thead class="bg-slate-100 text-slate-700 font-extrabold uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="px-3 py-3 w-10">NO</th>
-                                    <th class="px-3 py-3 w-28">ID</th>
+                                    <th class="px-3 py-3 w-10 text-center">NO</th>
+                                    <th class="px-3 py-3 text-center">ID MEMBER</th>
                                     <th class="px-3 py-3 min-w-[160px]">NAMA</th>
                                     <th class="px-3 py-3 min-w-[180px]">ALAMAT</th>
-                                    <th class="px-3 py-3 w-32">NO. HP</th>
-                                    <th class="px-3 py-3 min-w-[150px]">E-MAIL</th>
-                                    <th class="px-3 py-3 w-32">JOIN DATE</th>
-                                    <th class="px-3 py-3 w-28">NOW DATE</th>
-                                    <th class="px-3 py-3 w-32 text-right">TOTAL ORDER</th>
-                                    <th class="px-3 py-3 w-12">AKSI</th>
+                                    <th class="px-3 py-3 text-center">NO. HP</th>
+                                    <th class="px-3 py-3">E-MAIL</th>
+                                    <th class="px-3 py-3 text-center">JOIN DATE</th>
+                                    <th class="px-3 py-3 text-center">NOW DATE</th>
+                                    <th class="px-3 py-3 text-right">TOTAL ORDER</th>
+                                    <th class="px-3 py-3 text-center w-12">AKSI</th>
                                 </tr>
                             </thead>
                             <tbody id="member-master-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB: DAFTAR NAMA KARYAWAN ==================== -->
+        <section id="tab-master-karyawan" class="tab-panel space-y-4">
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-pink-900 via-rose-800 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">👤 DAFTAR NAMA KARYAWAN</h2>
+                        <p class="text-xs text-pink-200">Hubungkan nama karyawan &amp; jabatan dengan email login agar Absensi Marketing Live otomatis sesuai akun</p>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-6 space-y-4 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-pink-50/70 p-4 rounded-2xl border border-pink-200 items-end">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Nama Karyawan</label>
+                            <input type="text" id="emp-nama-input" placeholder="Contoh: Siti Maharani" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Jabatan</label>
+                            <input type="text" id="emp-jabatan-input" value="Marketing Live" placeholder="Contoh: Marketing Live" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Email Login</label>
+                            <input type="email" id="emp-email-input" placeholder="email@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-pink-600">
+                        </div>
+                        <button type="button" onclick="addEmployeeMaster()" class="px-4 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-black shadow transition">+ Tambah Karyawan</button>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 font-extrabold uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-3 w-12 text-center">NO</th>
+                                    <th class="px-4 py-3">NAMA KARYAWAN</th>
+                                    <th class="px-4 py-3">JABATAN</th>
+                                    <th class="px-4 py-3">EMAIL LOGIN</th>
+                                    <th class="px-4 py-3 text-center w-16">AKSI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="karyawan-master-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
                         </table>
                     </div>
                 </div>
@@ -3345,6 +3477,27 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: ABSEN WAJAH MARKETING LIVE ==================== -->
+    <div id="modal-face-attendance" class="fixed inset-0 z-[125] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black text-slate-900 uppercase">📸 Absen Wajah — Marketing Live</h3>
+                <button type="button" onclick="closeFaceAttendanceModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="rounded-2xl overflow-hidden bg-slate-900 aspect-video relative flex items-center justify-center">
+                <video id="face-att-video" class="w-full h-full object-cover scale-x-[-1]" autoplay playsinline muted></video>
+                <canvas id="face-att-canvas" class="hidden"></canvas>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onclick="captureFaceAttendance('jamMulai')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">▶ Jam Mulai Kerja</button>
+                <button type="button" onclick="captureFaceAttendance('jamSelesai')" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black">⏹ Jam Selesai Kerja</button>
+                <button type="button" onclick="captureFaceAttendance('lemburMulai')" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black">▶ Mulai Lembur</button>
+                <button type="button" onclick="captureFaceAttendance('lemburSelesai')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black">⏹ Selesai Lembur</button>
+            </div>
+            <p id="face-att-status" class="text-[11px] font-bold text-slate-600 text-center">Posisikan wajah di depan kamera, lalu klik tombol absen di atas.</p>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -3389,6 +3542,7 @@
             { id: 'tab-keuangan-utang', label: 'Keuangan: Kontrol Utang' },
             { id: 'tab-kasbon', label: 'Keuangan: Kasbon & Piutang Lain' },
             { id: 'tab-payroll', label: 'Keuangan: Slip Gaji & Absensi' },
+            { id: 'tab-absensi-live', label: 'Keuangan: Absensi Marketing Live' },
             { id: 'tab-akuntansi-jurnal', label: 'Akuntansi: Jurnal Umum' },
             { id: 'tab-akuntansi-laporan', label: 'Akuntansi: Laba Rugi & Neraca' },
             { id: 'tab-arus-kas', label: 'Akuntansi: Arus Kas' },
@@ -3407,6 +3561,7 @@
             { id: 'tab-master-admin', label: 'Tarif Admin Channel (%)' },
             { id: 'tab-master-perusahaan', label: 'Data Perusahaan' },
             { id: 'tab-master-member', label: 'Master Data Member' },
+            { id: 'tab-master-karyawan', label: 'Master Daftar Nama Karyawan' },
             { id: 'tab-devices', label: 'Manajemen Akun & Approval' },
             { id: 'tab-backup-restore', label: 'Backup & Restore Data' }
         ];
@@ -3508,6 +3663,9 @@
         let penerbitMasters = [];
         let memberMasters = [
             { id: 'mem-umum', code: 'UMUM', nama: 'Pembeli Umum', alamat: '-', noHp: '-', email: '-', joinDate: '2026-01-01', manualOrderTotal: 0 }
+        ];
+        let employeeMasters = [
+            { id: 'emp-1', nama: 'Siti Maharani b. Asep Mustopa', jabatan: 'Marketing Live', email: '' }
         ];
         let adminRates = {};
         let storeChannels = {};
@@ -3874,7 +4032,7 @@
                 auditLogList: trimmedAudit,
                 ppnNsfpMap, asetTetapList, closedPeriods,
                 deletedIds: trimmedDeleted,
-                lastSyncTime, settingsUpdatedAt, stores, penerbitMasters, memberMasters, adminRates,
+                lastSyncTime, settingsUpdatedAt, stores, penerbitMasters, memberMasters, employeeMasters, adminRates,
                 storeChannels, customChannelFees, userAccounts, gsheetsUrl
             };
         }
@@ -3928,6 +4086,7 @@
                     if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
                     if (Array.isArray(d.penerbitMasters)) penerbitMasters = d.penerbitMasters;
                     if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = d.memberMasters;
+                    if (Array.isArray(d.employeeMasters) && d.employeeMasters.length) employeeMasters = d.employeeMasters;
                     if (d.adminRates && typeof d.adminRates === 'object') adminRates = d.adminRates;
                     if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = d.storeChannels;
                     if (Array.isArray(d.customChannelFees)) customChannelFees = d.customChannelFees;
@@ -4120,7 +4279,8 @@
             else if (tabId === 'tab-keuangan-kas' || tabId === 'tab-keuangan-data') renderKasTable();
             else if (tabId === 'tab-keuangan-utang') renderUtangTable();
             else if (tabId === 'tab-kasbon') renderKasbonTable();
-            else if (tabId === 'tab-payroll') renderPayrollTable();
+            else if (tabId === 'tab-absensi-live') { syncAbsensiLiveUserFromLogin(); renderAbsensiLiveTable(); }
+            else if (tabId === 'tab-master-karyawan') renderEmployeeMasterTable();
             else if (tabId === 'tab-konsinyasi') renderKonsinyasiTable();
             else if (tabId === 'tab-barcode') generateBarcodePreview();
             else if (tabId === 'tab-retur-supplier') renderReturSupplierTable();
@@ -4138,6 +4298,8 @@
             else if (tabId === 'tab-master-toko') renderStoreList();
             else if (tabId === 'tab-master-admin') renderAdminRatesTable();
             else if (tabId === 'tab-master-perusahaan') renderPenerbitMasterTable();
+            else if (tabId === 'tab-master-member') renderMemberMasterTable();
+            else if (tabId === 'tab-devices') renderAccountsApprovalTable();
             else if (tabId === 'tab-input-gudang') {
                 if (!document.querySelector('#gud-input-tbody tr')) resetGudangForm();
             }
@@ -4334,6 +4496,7 @@
             setText('badge-rugi', getPenjualanRugiList().length);
             setText('badge-master', masterItems.length);
             setText('badge-member', memberMasters.length);
+            setText('badge-karyawan', employeeMasters.length);
             const totalStok = masterItems.reduce((s, m) => s + (Number(m.jum) || 0), 0);
             const totalAset = masterItems.reduce((s, m) => s + Math.round((Number(m.harga) || 0) * (1 - (Number(m.dis) || 0) / 100)) * (Number(m.jum) || 0), 0);
             const totalOmzet = penjualanList.reduce((s, p) => s + (Number(p.total) || 0), 0);
@@ -9197,6 +9360,7 @@
                     }
                     if (Array.isArray(d.penerbitMasters)) penerbitMasters = mergeArrayByKey(penerbitMasters, d.penerbitMasters, (p, i) => String(p.nama || p.id || i).toLowerCase(), 'penerbitMasters');
                     if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = mergeArrayByKey(memberMasters, d.memberMasters, (m, i) => String(m.code || m.id || i).toLowerCase(), 'memberMasters');
+                    if (Array.isArray(d.employeeMasters) && d.employeeMasters.length) employeeMasters = mergeArrayByKey(employeeMasters, d.employeeMasters, (e, i) => String(e.email || e.nama || e.id || i).toLowerCase());
                     if (Array.isArray(d.customChannelFees)) customChannelFees = mergeArrayByKey(customChannelFees, d.customChannelFees, (f, i) => f.id || f.label || i);
                     if (typeof d.gsheetsUrl === 'string' && d.gsheetsUrl) gsheetsUrl = d.gsheetsUrl;
                 }
@@ -9282,6 +9446,7 @@
             'tab-keuangan-utang': 'KEUANGAN — Kontrol Utang Perusahaan',
             'tab-kasbon': 'KEUANGAN — Kasbon & Piutang Lain',
             'tab-payroll': 'KEUANGAN — Slip Gaji & Absensi',
+            'tab-absensi-live': 'ABSENSI — Marketing Live',
             'tab-akuntansi-jurnal': 'AKUNTANSI — Jurnal Umum',
             'tab-akuntansi-laporan': 'AKUNTANSI — Laba Rugi & Neraca',
             'tab-arus-kas': 'AKUNTANSI — Arus Kas (Cash Flow)',
@@ -9300,6 +9465,7 @@
             'tab-master-admin': 'MASTER — Tarif Admin Channel (%)',
             'tab-master-perusahaan': 'MASTER — Data Perusahaan',
             'tab-master-member': 'MASTER — Data Member',
+            'tab-master-karyawan': 'MASTER — Daftar Nama Karyawan',
             'tab-devices': 'MASTER — Manajemen Akun & Approval',
             'tab-backup-restore': 'BACKUP & RESTORE DATA'
         };
@@ -10977,6 +11143,368 @@
         }
         window.exportPayrollExcel = exportPayrollExcel;
 
+        // ==================== ABSENSI MARKETING LIVE + ABSEN WAJAH ====================
+        const ABS_LIVE_KEY = 'mustaqim_absensi_live_v1';
+        let faceAttStream = null;
+
+        function getAbsensiLiveStore() {
+            try { return JSON.parse(localStorage.getItem(ABS_LIVE_KEY) || '{}') || {}; } catch (e) { return {}; }
+        }
+        function saveAbsensiLiveStore(store) {
+            try { localStorage.setItem(ABS_LIVE_KEY, JSON.stringify(store)); } catch (e) {}
+        }
+        function getAbsLiveKey() {
+            const bulan = document.getElementById('abs-live-bulan')?.value || todayISO().slice(0, 7);
+            const nama = String(document.getElementById('abs-live-nama')?.value || 'Karyawan').trim().toLowerCase();
+            return `${bulan}|${nama}`;
+        }
+
+        function refreshEmployeeDatalist() {
+            const dl = document.getElementById('abs-live-nama-list');
+            if (!dl) return;
+            dl.innerHTML = (employeeMasters || [])
+                .map(e => `<option value="${escapeHTML(e.nama || '')}">${escapeHTML(e.jabatan || '')}</option>`)
+                .join('');
+        }
+        window.refreshEmployeeDatalist = refreshEmployeeDatalist;
+
+        function syncAbsensiLiveUserFromLogin() {
+            refreshEmployeeDatalist();
+            const namaEl = document.getElementById('abs-live-nama');
+            const jabEl = document.getElementById('abs-live-jabatan');
+            if (!namaEl) return;
+            const loginEmail = String(currentLoggedInUser?.email || '').trim().toLowerCase();
+            const matched = (employeeMasters || []).find(e => loginEmail && String(e.email || '').trim().toLowerCase() === loginEmail);
+            if (matched) {
+                namaEl.value = matched.nama || '';
+                if (jabEl) jabEl.value = matched.jabatan || 'Marketing Live';
+            } else if (!namaEl.value.trim()) {
+                namaEl.value = currentLoggedInUser?.name || (employeeMasters[0]?.nama || '');
+            }
+        }
+        window.syncAbsensiLiveUserFromLogin = syncAbsensiLiveUserFromLogin;
+
+        function addEmployeeMaster() {
+            const nama = (document.getElementById('emp-nama-input')?.value || '').trim();
+            const jabatan = (document.getElementById('emp-jabatan-input')?.value || 'Marketing Live').trim() || 'Marketing Live';
+            const email = (document.getElementById('emp-email-input')?.value || '').trim().toLowerCase();
+            if (!nama) {
+                showToast('Nama karyawan wajib diisi.', 'warning');
+                return;
+            }
+            employeeMasters.push({
+                id: 'emp-' + Date.now(),
+                nama,
+                jabatan,
+                email
+            });
+            document.getElementById('emp-nama-input').value = '';
+            document.getElementById('emp-email-input').value = '';
+            saveAllToStorage();
+            refreshEmployeeDatalist();
+            renderEmployeeMasterTable();
+            showToast(`Karyawan "${nama}" berhasil ditambahkan!`, 'success');
+        }
+        window.addEmployeeMaster = addEmployeeMaster;
+
+        function updateEmployeeMasterField(idx, field, val) {
+            const emp = employeeMasters[idx];
+            if (!emp) return;
+            emp[field] = field === 'email' ? String(val || '').trim().toLowerCase() : String(val || '').trim();
+            saveAllToStorage();
+            refreshEmployeeDatalist();
+            showToast(`Data karyawan "${emp.nama || '-'}" diperbarui.`, 'success');
+        }
+        window.updateEmployeeMasterField = updateEmployeeMasterField;
+
+        function deleteEmployeeMaster(idx) {
+            if (idx < 0 || idx >= employeeMasters.length) return;
+            const removed = employeeMasters[idx];
+            employeeMasters.splice(idx, 1);
+            saveAllToStorage();
+            refreshEmployeeDatalist();
+            renderEmployeeMasterTable();
+            showToast(`Karyawan "${removed?.nama || ''}" dihapus.`, 'info');
+        }
+        window.deleteEmployeeMaster = deleteEmployeeMaster;
+
+        function syncEmployeeMastersFromAccounts() {
+            if (!Array.isArray(employeeMasters)) employeeMasters = [];
+            const existingEmails = new Set(
+                employeeMasters.map(e => String(e?.email || '').trim().toLowerCase()).filter(Boolean)
+            );
+            let changed = false;
+            (userAccounts || []).forEach(acc => {
+                const email = String(acc?.email || '').trim().toLowerCase();
+                if (!email || existingEmails.has(email)) return;
+                employeeMasters.push({
+                    id: 'emp-acc-' + (acc.id || Date.now()),
+                    nama: String(acc.name || email.split('@')[0]).trim(),
+                    jabatan: acc.role === 'owner' ? 'Owner' : 'Marketing Live',
+                    email
+                });
+                existingEmails.add(email);
+                changed = true;
+            });
+            return changed;
+        }
+        window.syncEmployeeMastersFromAccounts = syncEmployeeMastersFromAccounts;
+
+        function renderEmployeeMasterTable() {
+            if (syncEmployeeMastersFromAccounts()) {
+                saveAllToStorage();
+            }
+            const tbody = document.getElementById('karyawan-master-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = (employeeMasters || []).map((e, i) => `
+                <tr class="hover:bg-pink-50/40">
+                    <td class="px-4 py-2.5 text-center font-bold text-slate-400">${i + 1}</td>
+                    <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(e.nama || '')}" onchange="updateEmployeeMasterField(${i}, 'nama', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-slate-900 outline-none focus:border-pink-600"></td>
+                    <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(e.jabatan || '')}" onchange="updateEmployeeMasterField(${i}, 'jabatan', this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-800 outline-none focus:border-pink-600"></td>
+                    <td class="px-3 py-1.5"><input type="email" value="${escapeHTML(e.email || '')}" onchange="updateEmployeeMasterField(${i}, 'email', this.value)" placeholder="email@gmail.com" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-blue-700 outline-none focus:border-pink-600"></td>
+                    <td class="px-4 py-2.5 text-center"><button type="button" onclick="deleteEmployeeMaster(${i})" class="text-rose-500 hover:text-rose-700 font-black">✕</button></td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="p-6 text-center text-slate-400 font-bold">Belum ada data karyawan.</td></tr>';
+        }
+        window.renderEmployeeMasterTable = renderEmployeeMasterTable;
+        function diffMinutesHHMM(startStr, endStr) {
+            if (!startStr || !endStr) return 0;
+            const [sh, sm] = startStr.split(':').map(Number);
+            const [eh, em] = endStr.split(':').map(Number);
+            if ([sh, sm, eh, em].some(Number.isNaN)) return 0;
+            const s = sh * 60 + sm;
+            const e = eh * 60 + em;
+            return e >= s ? (e - s) : 0;
+        }
+        function fmtMinutesHM(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${h}:${String(m).padStart(2, '0')}:00`;
+        }
+
+        function updateAbsLiveField(day, field, val) {
+            const store = getAbsensiLiveStore();
+            const k = getAbsLiveKey();
+            if (!store[k]) store[k] = {};
+            if (!store[k][day]) store[k][day] = {};
+            store[k][day][field] = (field === 'pendapatan' || field === 'pendapatanLembur') ? Math.max(0, parseAngka(val)) : val;
+            if (field === 'jamMulai' && val) store[k][day].masuk = 'Ya';
+            saveAbsensiLiveStore(store);
+            // Jangan render ulang seluruh tabel saat mengetik jam agar fokus tidak terputus
+            if (['jamMulai', 'jamSelesai', 'lemburMulai', 'lemburSelesai'].includes(field)) {
+                updateAbsLiveSummaryOnly();
+            } else {
+                renderAbsensiLiveTable();
+            }
+        }
+        window.updateAbsLiveField = updateAbsLiveField;
+
+        function updateAbsLiveSummaryOnly() {
+            const sumEl = document.getElementById('absensi-live-summary');
+            const bulanVal = document.getElementById('abs-live-bulan')?.value || todayISO().slice(0, 7);
+            const [yr, mo] = bulanVal.split('-').map(Number);
+            const daysInMonth = new Date(yr, mo, 0).getDate();
+            const data = getAbsensiLiveStore()[getAbsLiveKey()] || {};
+            let totNormMin = 0, totLembMin = 0, totPendNorm = 0, totPendLemb = 0;
+            let cMasuk = 0, cTidak = 0, cLembur = 0, cSakit = 0, cIzin = 0, cAlpa = 0, cLain = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const r = data[d] || {};
+                totNormMin += diffMinutesHHMM(r.jamMulai, r.jamSelesai);
+                totLembMin += diffMinutesHHMM(r.lemburMulai, r.lemburSelesai);
+                totPendNorm += Number(r.pendapatan) || 0;
+                totPendLemb += Number(r.pendapatanLembur) || 0;
+                if (r.masuk === 'Ya') cMasuk++;
+                if (r.masuk === 'Tidak') cTidak++;
+                if (r.lemburMulai) cLembur++;
+                if (r.sakit) cSakit++;
+                if (r.izin) cIzin++;
+                if (r.alpa) cAlpa++;
+                if (r.lain) cLain++;
+            }
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-3 text-xs">
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Total Jam Normal</div><div class="text-lg font-black text-slate-900">${fmtMinutesHM(totNormMin)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Pendapatan Normal</div><div class="text-lg font-black text-emerald-700">Rp ${formatRibuan(totPendNorm)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Total Jam Lembur</div><div class="text-lg font-black text-rose-700">${fmtMinutesHM(totLembMin)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Pendapatan Lembur</div><div class="text-lg font-black text-amber-700">Rp ${formatRibuan(totPendLemb)}</div></div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-4 gap-2 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Masuk</div><div class="text-base font-black text-emerald-700">${cMasuk}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Lembur</div><div class="text-base font-black text-blue-700">${cLembur}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Tidak Masuk</div><div class="text-base font-black text-rose-600">${cTidak}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Sakit/Izin</div><div class="text-base font-black text-amber-700">${cSakit}/${cIzin}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Alpa</div><div class="text-base font-black text-rose-700">${cAlpa}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Lain</div><div class="text-base font-black text-slate-700">${cLain}</div></div>
+                        <div class="col-span-2 p-2 rounded-xl bg-slate-900 text-white"><div class="text-[10px] font-bold text-amber-300">Total Pendapatan</div><div class="text-sm font-black">Rp ${formatRibuan(totPendNorm + totPendLemb)}</div></div>
+                    </div>`;
+            }
+        }
+        window.updateAbsLiveSummaryOnly = updateAbsLiveSummaryOnly;
+
+        function renderAbsensiLiveTable() {
+            const tbody = document.getElementById('absensi-live-tbody');
+            const sumEl = document.getElementById('absensi-live-summary');
+            const bEl = document.getElementById('abs-live-bulan');
+            if (bEl && !bEl.value) bEl.value = todayISO().slice(0, 7);
+            if (!tbody) return;
+
+            const bulanVal = bEl?.value || todayISO().slice(0, 7);
+            const [yr, mo] = bulanVal.split('-').map(Number);
+            const daysInMonth = new Date(yr, mo, 0).getDate();
+            const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const data = getAbsensiLiveStore()[getAbsLiveKey()] || {};
+
+            let html = '';
+            let totNormMin = 0, totLembMin = 0, totPendNorm = 0, totPendLemb = 0;
+            let cMasuk = 0, cTidak = 0, cLembur = 0, cSakit = 0, cIzin = 0, cAlpa = 0, cLain = 0;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dt = new Date(yr, mo - 1, d);
+                const dayName = dayNames[dt.getDay()];
+                const isSunday = dt.getDay() === 0;
+                const r = data[d] || {};
+
+                totNormMin += diffMinutesHHMM(r.jamMulai, r.jamSelesai);
+                totLembMin += diffMinutesHHMM(r.lemburMulai, r.lemburSelesai);
+                totPendNorm += Number(r.pendapatan) || 0;
+                totPendLemb += Number(r.pendapatanLembur) || 0;
+                if (r.masuk === 'Ya') cMasuk++;
+                if (r.masuk === 'Tidak') cTidak++;
+                if (r.lemburMulai) cLembur++;
+                if (r.sakit) cSakit++;
+                if (r.izin) cIzin++;
+                if (r.alpa) cAlpa++;
+                if (r.lain) cLain++;
+
+                html += `
+                    <tr class="${isSunday ? 'bg-slate-100/80' : 'hover:bg-pink-50/30'}">
+                        <td class="px-1.5 py-1 border border-slate-200 text-center font-bold">${d}</td>
+                        <td class="px-1.5 py-1 border border-slate-200 font-semibold ${isSunday ? 'text-rose-600' : 'text-slate-700'}">${dayName}</td>
+                        <td class="px-1 py-1 border border-slate-200 text-center">
+                            <select onchange="updateAbsLiveField(${d},'masuk',this.value)" class="px-1 py-0.5 rounded border border-slate-200 bg-white font-bold text-[10px]">
+                                <option value="" ${!r.masuk ? 'selected' : ''}>-</option>
+                                <option value="Ya" ${r.masuk === 'Ya' ? 'selected' : ''}>Ya</option>
+                                <option value="Tidak" ${r.masuk === 'Tidak' ? 'selected' : ''}>Tidak</option>
+                            </select>
+                        </td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="time" value="${r.jamMulai || ''}" onchange="updateAbsLiveField(${d},'jamMulai',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-center font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="time" value="${r.jamSelesai || ''}" onchange="updateAbsLiveField(${d},'jamSelesai',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-center font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="text" value="${r.pendapatan ? formatRibuan(r.pendapatan) : ''}" oninput="formatNumericInput(this)" onchange="updateAbsLiveField(${d},'pendapatan',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-right font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="time" value="${r.lemburMulai || ''}" onchange="updateAbsLiveField(${d},'lemburMulai',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-center font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="time" value="${r.lemburSelesai || ''}" onchange="updateAbsLiveField(${d},'lemburSelesai',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-center font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="text" value="${r.pendapatanLembur ? formatRibuan(r.pendapatanLembur) : ''}" oninput="formatNumericInput(this)" onchange="updateAbsLiveField(${d},'pendapatanLembur',this.value)" class="w-20 px-1 py-0.5 rounded border border-slate-200 text-right font-bold"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.sakit ? 'checked' : ''} onchange="updateAbsLiveField(${d},'sakit',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.izin ? 'checked' : ''} onchange="updateAbsLiveField(${d},'izin',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.alpa ? 'checked' : ''} onchange="updateAbsLiveField(${d},'alpa',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.lain ? 'checked' : ''} onchange="updateAbsLiveField(${d},'lain',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200"><input type="text" value="${escapeHTML(r.ketIzin || '')}" onchange="updateAbsLiveField(${d},'ketIzin',this.value)" class="w-28 px-1 py-0.5 rounded border border-slate-200"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.qiyam ? 'checked' : ''} onchange="updateAbsLiveField(${d},'qiyam',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.dhuha ? 'checked' : ''} onchange="updateAbsLiveField(${d},'dhuha',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.quran ? 'checked' : ''} onchange="updateAbsLiveField(${d},'quran',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center"><input type="checkbox" ${r.kajian ? 'checked' : ''} onchange="updateAbsLiveField(${d},'kajian',this.checked)"></td>
+                        <td class="px-1 py-1 border border-slate-200 text-center">${r.foto ? `<img src="${r.foto}" alt="Foto" class="w-8 h-6 object-cover rounded mx-auto border">` : '-'}</td>
+                    </tr>`;
+            }
+            tbody.innerHTML = html;
+
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-3 text-xs">
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Total Jam Normal</div><div class="text-lg font-black text-slate-900">${fmtMinutesHM(totNormMin)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Pendapatan Normal</div><div class="text-lg font-black text-emerald-700">Rp ${formatRibuan(totPendNorm)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Total Jam Lembur</div><div class="text-lg font-black text-rose-700">${fmtMinutesHM(totLembMin)}</div></div>
+                        <div><div class="text-slate-500 font-bold uppercase text-[10px]">Pendapatan Lembur</div><div class="text-lg font-black text-amber-700">Rp ${formatRibuan(totPendLemb)}</div></div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-4 gap-2 text-center text-xs">
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Masuk</div><div class="text-base font-black text-emerald-700">${cMasuk}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Lembur</div><div class="text-base font-black text-blue-700">${cLembur}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Tidak Masuk</div><div class="text-base font-black text-rose-600">${cTidak}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Sakit/Izin</div><div class="text-base font-black text-amber-700">${cSakit}/${cIzin}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Alpa</div><div class="text-base font-black text-rose-700">${cAlpa}</div></div>
+                        <div class="p-2 rounded-xl bg-white border"><div class="text-[10px] font-bold text-slate-500">Lain</div><div class="text-base font-black text-slate-700">${cLain}</div></div>
+                        <div class="col-span-2 p-2 rounded-xl bg-slate-900 text-white"><div class="text-[10px] font-bold text-amber-300">Total Pendapatan</div><div class="text-sm font-black">Rp ${formatRibuan(totPendNorm + totPendLemb)}</div></div>
+                    </div>`;
+            }
+        }
+        window.renderAbsensiLiveTable = renderAbsensiLiveTable;
+
+        async function openFaceAttendanceModal() {
+            openModal('modal-face-attendance');
+            const st = document.getElementById('face-att-status');
+            try {
+                faceAttStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                const v = document.getElementById('face-att-video');
+                if (v) v.srcObject = faceAttStream;
+                if (st) st.textContent = 'Kamera aktif! Posisikan wajah lalu klik tombol absen.';
+            } catch (e) {
+                if (st) st.textContent = 'Izin kamera ditolak atau kamera tidak tersedia di perangkat ini.';
+            }
+        }
+        window.openFaceAttendanceModal = openFaceAttendanceModal;
+
+        function closeFaceAttendanceModal() {
+            if (faceAttStream) { faceAttStream.getTracks().forEach(t => t.stop()); faceAttStream = null; }
+            closeModal('modal-face-attendance');
+        }
+        window.closeFaceAttendanceModal = closeFaceAttendanceModal;
+
+        function captureFaceAttendance(field) {
+            const video = document.getElementById('face-att-video');
+            const canvas = document.getElementById('face-att-canvas');
+            let photoData = '';
+            if (video && canvas && video.videoWidth > 0) {
+                canvas.width = 160;
+                canvas.height = 120;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, 160, 120);
+                photoData = canvas.toDataURL('image/jpeg', 0.5);
+            }
+            const now = new Date();
+            const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const curMonth = todayISO().slice(0, 7);
+            const curDay = now.getDate();
+            const bEl = document.getElementById('abs-live-bulan');
+            if (bEl) bEl.value = curMonth;
+
+            const store = getAbsensiLiveStore();
+            const k = getAbsLiveKey();
+            if (!store[k]) store[k] = {};
+            if (!store[k][curDay]) store[k][curDay] = {};
+            store[k][curDay][field] = hhmm;
+            store[k][curDay].masuk = 'Ya';
+            if (photoData) store[k][curDay].foto = photoData;
+            saveAbsensiLiveStore(store);
+
+            closeFaceAttendanceModal();
+            renderAbsensiLiveTable();
+            showToast(`✅ Absen wajah berhasil tercatat pukul ${hhmm}!`, 'success');
+        }
+        window.captureFaceAttendance = captureFaceAttendance;
+
+        function printAbsensiLive() {
+            const nama = document.getElementById('abs-live-nama')?.value || '-';
+            const jab = document.getElementById('abs-live-jabatan')?.value || 'Marketing Live';
+            const bln = document.getElementById('abs-live-bulan')?.value || todayISO().slice(0, 7);
+            const html = `<html><head><title>Absensi ${escapeHTML(nama)} - ${bln}</title><style>body{font-family:Arial,sans-serif;padding:16px}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #333;padding:4px;text-align:center}</style></head><body><h2 style="text-align:center;margin:0">ABSENSI KARYAWAN BAGIAN MARKETING LIVE</h2><p style="text-align:center"><b>${escapeHTML(nama)}</b> | ${escapeHTML(jab)} | ${bln}</p>${document.querySelector('#tab-absensi-live table')?.outerHTML || ''}</body></html>`;
+            const w = window.open('', '_blank', 'width=980,height=680');
+            if (w) { w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => w.print(), 250); }
+        }
+        window.printAbsensiLive = printAbsensiLive;
+
+        function exportAbsensiLiveExcel() {
+            const store = getAbsensiLiveStore();
+            const data = store[getAbsLiveKey()] || {};
+            const bln = document.getElementById('abs-live-bulan')?.value || todayISO().slice(0, 7);
+            const rows = [['Tgl', 'Masuk', 'Jam Mulai', 'Jam Selesai', 'Pendapatan', 'Mulai Lembur', 'Selesai Lembur', 'Pendapatan Lembur', 'Sakit', 'Izin', 'Alpa', 'Lain', 'Ket Izin', 'Qiyam', 'Dhuha', 'Quran', 'Kajian']];
+            for (let d = 1; d <= 31; d++) {
+                const r = data[d] || {};
+                rows.push([d, r.masuk || '', r.jamMulai || '', r.jamSelesai || '', r.pendapatan || 0, r.lemburMulai || '', r.lemburSelesai || '', r.pendapatanLembur || 0, r.sakit ? 'Ya' : '', r.izin ? 'Ya' : '', r.alpa ? 'Ya' : '', r.lain ? 'Ya' : '', r.ketIzin || '', r.qiyam ? 'Ya' : '', r.dhuha ? 'Ya' : '', r.quran ? 'Ya' : '', r.kajian ? 'Ya' : '']);
+            }
+            downloadExcelXLSX(`absensi-marketing-live-${bln}.xlsx`, 'Absensi Live', rows);
+        }
+        window.exportAbsensiLiveExcel = exportAbsensiLiveExcel;
+
         // -------------------- BARANG TITIP JUAL (KONSINYASI) --------------------
         function fillKonsinyasiFromMaster(rawVal) {
             const m = findMasterItemByQuery(rawVal);
@@ -11733,43 +12261,92 @@
 
         function initPrayerTimesWidget() {
             const savedCity = (() => {
-                try { return localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta'; } catch (e) { return 'Jakarta'; }
+                try { return localStorage.getItem(PRAYER_CITY_KEY) || ''; } catch (e) { return ''; }
             })();
             const savedAdzan = (() => {
                 try { return localStorage.getItem(PRAYER_ADZAN_KEY) !== '0'; } catch (e) { return true; }
             })();
             const cityInp = document.getElementById('prayer-city-input');
             const toggleEl = document.getElementById('prayer-adzan-toggle');
-            if (cityInp) cityInp.value = savedCity;
+            if (cityInp) cityInp.value = savedCity || 'Jakarta';
             if (toggleEl) toggleEl.checked = savedAdzan;
 
-            fetchPrayerTimes(savedCity);
+            if (savedCity) {
+                fetchPrayerTimes(savedCity);
+            } else {
+                // Otomatis deteksi lokasi PC/komputer saat pertama kali dibuka
+                detectPrayerLocation(false);
+            }
             if (prayerCheckTimer) clearInterval(prayerCheckTimer);
             prayerCheckTimer = setInterval(updatePrayerCountdownAndAlert, 15000);
         }
         window.initPrayerTimesWidget = initPrayerTimesWidget;
 
-        function savePrayerCity() {
-            const city = String(document.getElementById('prayer-city-input')?.value || '').trim() || 'Jakarta';
-            try { localStorage.setItem(PRAYER_CITY_KEY, city); } catch (e) {}
-            fetchPrayerTimes(city);
-            showToast(`Wilayah jadwal shalat diatur ke: ${city}`, 'success');
-        }
-        window.savePrayerCity = savePrayerCity;
-
-        function toggleAdzanSetting() {
-            const enabled = Boolean(document.getElementById('prayer-adzan-toggle')?.checked);
-            try { localStorage.setItem(PRAYER_ADZAN_KEY, enabled ? '1' : '0'); } catch (e) {}
-            showToast(enabled ? 'Suara Adzan otomatis diaktifkan.' : 'Suara Adzan otomatis dimatikan.', 'info');
-        }
-        window.toggleAdzanSetting = toggleAdzanSetting;
-
-        async function fetchPrayerTimes(city) {
+        async function detectPrayerLocation(showNotice = true) {
             const lbl = document.getElementById('prayer-location-label');
-            const grid = document.getElementById('prayer-times-grid');
-            if (lbl) lbl.textContent = `Wilayah: ${city}, Indonesia (Memuat...)`;
+            const cityInp = document.getElementById('prayer-city-input');
+            if (lbl) lbl.textContent = 'Mendeteksi lokasi komputer/PC...';
+
+            const applyCoords = async (lat, lon, labelText) => {
+                try {
+                    const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&method=20`);
+                    const json = await res.json();
+                    const t = json?.data?.timings;
+                    if (!t) throw new Error('Jadwal koordinat tidak ditemukan');
+                    prayerTimings = {
+                        Subuh: String(t.Fajr || '').slice(0, 5),
+                        Dzuhur: String(t.Dhuhr || '').slice(0, 5),
+                        Ashar: String(t.Asr || '').slice(0, 5),
+                        Maghrib: String(t.Maghrib || '').slice(0, 5),
+                        Isya: String(t.Isha || '').slice(0, 5)
+                    };
+                    if (lbl) lbl.textContent = `Wilayah: ${labelText} (Otomatis • Kemenag RI)`;
+                    updatePrayerCountdownAndAlert();
+                    if (showNotice) showToast(`Lokasi terdeteksi: ${labelText}`, 'success');
+                } catch (e) {
+                    if (showNotice) showToast('Gagal memuat jadwal dari koordinat lokasi.', 'error');
+                    fetchPrayerTimes(cityInp?.value || 'Jakarta');
+                }
+            };
+
+            const fallbackByIp = async () => {
+                try {
+                    const res = await fetch('https://ipapi.co/json/');
+                    const info = await res.json();
+                    if (info?.latitude && info?.longitude) {
+                        const cityName = info.city || info.region || 'Lokasi Anda';
+                        if (cityInp) cityInp.value = cityName;
+                        try { localStorage.setItem(PRAYER_CITY_KEY, cityName); } catch (e) {}
+                        await applyCoords(info.latitude, info.longitude, `${cityName}, ${info.country_name || 'Indonesia'}`);
+                        return;
+                    }
+                } catch (e) {}
+                fetchPrayerTimes(cityInp?.value || 'Jakarta');
+            };
+
+            if ('geolocation' in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        const { latitude, longitude } = pos.coords;
+                        applyCoords(latitude, longitude, `Koordinat GPS (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+                    },
+                    () => {
+                        // Jika izin lokasi ditolak / tidak tersedia di PC, fallback ke IP
+                        fallbackByIp();
+                    },
+                    { timeout: 6000, enableHighAccuracy: false }
+                );
+            } else {
+                fallbackByIp();
+            }
+        }
+        window.detectPrayerLocation = detectPrayerLocation;
+
+        async function fetchPrayerTimes(city = 'Jakarta') {
+            const lbl = document.getElementById('prayer-location-label');
+            const cleanCity = String(city || 'Jakarta').trim() || 'Jakarta';
             try {
-                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=Indonesia&method=20`);
+                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(cleanCity)}&country=Indonesia&method=20`);
                 const json = await res.json();
                 const t = json?.data?.timings;
                 if (!t) throw new Error('Jadwal tidak ditemukan');
@@ -11780,39 +12357,55 @@
                     Maghrib: String(t.Maghrib || '').slice(0, 5),
                     Isya: String(t.Isha || '').slice(0, 5)
                 };
-                if (lbl) lbl.textContent = `Wilayah: ${city}, Indonesia (Kemenag RI)`;
+                if (lbl) lbl.textContent = `Wilayah: ${cleanCity}, Indonesia (Kemenag RI)`;
                 updatePrayerCountdownAndAlert();
             } catch (e) {
-                if (lbl) lbl.textContent = `Wilayah: ${city} (Gagal memuat jadwal — cek internet)`;
-                if (grid) grid.innerHTML = '<div class="col-span-2 sm:col-span-5 text-xs text-rose-600 font-bold py-2">Gagal mengambil jadwal shalat. Pastikan nama kota benar & internet aktif.</div>';
+                if (lbl) lbl.textContent = `Wilayah: ${cleanCity} (Gagal memuat jadwal online)`;
             }
         }
         window.fetchPrayerTimes = fetchPrayerTimes;
 
+        function savePrayerCity() {
+            const city = (document.getElementById('prayer-city-input')?.value || '').trim() || 'Jakarta';
+            try { localStorage.setItem(PRAYER_CITY_KEY, city); } catch (e) {}
+            fetchPrayerTimes(city);
+            showToast(`Kota jadwal shalat diatur ke ${city}.`, 'success');
+        }
+        window.savePrayerCity = savePrayerCity;
+
+        function toggleAdzanSetting() {
+            const on = Boolean(document.getElementById('prayer-adzan-toggle')?.checked);
+            try { localStorage.setItem(PRAYER_ADZAN_KEY, on ? '1' : '0'); } catch (e) {}
+            showToast(on ? 'Adzan otomatis diaktifkan.' : 'Adzan otomatis dimatikan.', 'info');
+        }
+        window.toggleAdzanSetting = toggleAdzanSetting;
+
         function updatePrayerCountdownAndAlert() {
             const grid = document.getElementById('prayer-times-grid');
             const badge = document.getElementById('prayer-next-badge');
-            if (!prayerTimings || !grid) return;
+            if (!grid || !prayerTimings) return;
 
             const now = new Date();
-            const nowMins = now.getHours() * 60 + now.getMinutes();
-            const hh = String(now.getHours()).padStart(2, '0');
-            const mm = String(now.getMinutes()).padStart(2, '0');
-            const curHHMM = `${hh}:${mm}`;
+            const curMin = now.getHours() * 60 + now.getMinutes();
+            const todayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
             const entries = Object.entries(prayerTimings);
 
-            let nextName = 'Subuh';
+            let nextName = null;
             let nextDiff = null;
 
             for (const [name, timeStr] of entries) {
-                const [th, tm] = timeStr.split(':').map(Number);
-                const tMins = (th || 0) * 60 + (tm || 0);
-                if (tMins > nowMins && nextDiff === null) {
+                const [h, m] = timeStr.split(':').map(Number);
+                if (Number.isNaN(h) || Number.isNaN(m)) continue;
+                const pMin = h * 60 + m;
+                const diff = pMin - curMin;
+
+                if (diff > 0 && (nextDiff === null || diff < nextDiff)) {
+                    nextDiff = diff;
                     nextName = name;
-                    nextDiff = tMins - nowMins;
                 }
-                if (curHHMM === timeStr) {
-                    const triggerKey = `${todayISO()}-${name}`;
+
+                if (diff === 0) {
+                    const triggerKey = `${todayKey}-${name}`;
                     if (lastAdzanTriggeredKey !== triggerKey) {
                         lastAdzanTriggeredKey = triggerKey;
                         const adzanOn = Boolean(document.getElementById('prayer-adzan-toggle')?.checked);
@@ -12125,6 +12718,9 @@
             tbody.innerHTML = (userAccounts || []).map((acc, i) => {
                 const isOwner = String(acc.email || '').toLowerCase() === OWNER_EMAIL.toLowerCase();
                 const approved = acc.status === 'Approved';
+                const allowedCount = Array.isArray(acc.allowedTabs)
+                    ? acc.allowedTabs.length
+                    : (ROLE_DEFAULT_PERMISSIONS[acc.role || 'cashier'] || []).length;
                 return `
                     <tr class="hover:bg-blue-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
@@ -12133,7 +12729,10 @@
                         <td class="px-4 py-2.5 font-semibold">${escapeHTML(acc.wa || '-')}</td>
                         <td class="px-4 py-2.5 font-semibold">${escapeHTML(acc.registeredAt || '-')}</td>
                         <td class="px-4 py-2.5 font-mono font-black text-indigo-700">${escapeHTML(acc.activationCode || computeActivationCode(acc.email))}</td>
-                        <td class="px-4 py-2.5 text-center font-bold">${isOwner ? 'Owner' : escapeHTML(acc.role || 'cashier')}</td>
+                        <td class="px-4 py-2.5 text-center font-bold">
+                            <div>${isOwner ? 'Owner' : escapeHTML(acc.role || 'cashier')}</div>
+                            ${!isOwner ? `<button type="button" onclick="openAccountPermissionsModal('${escapeHTML(acc.id)}')" class="mt-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[10px] font-extrabold transition">⚙️ Atur Menu (${allowedCount})</button>` : ''}
+                        </td>
                         <td class="px-4 py-2.5 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${approved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${approved ? 'Approved (Aktif)' : 'Pending'}</span></td>
                         <td class="px-4 py-2.5 text-center whitespace-nowrap">
                             ${isOwner ? '<span class="text-xs text-slate-400 font-bold">Akun Owner Utama</span>' : `
@@ -12145,6 +12744,71 @@
             }).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400 font-bold">Belum ada akun terdaftar.</td></tr>';
         }
         window.renderAccountsApprovalTable = renderAccountsApprovalTable;
+
+        function openAccountPermissionsModal(accountId) {
+            const acc = (userAccounts || []).find(u => u.id === accountId);
+            if (!acc) return;
+            document.getElementById('perm-account-id').value = acc.id;
+            const sub = document.getElementById('perm-account-subtitle');
+            if (sub) sub.textContent = `${acc.name || '-'} (${acc.email || '-'})`;
+            const roleSel = document.getElementById('perm-role-select');
+            if (roleSel) roleSel.value = acc.role || 'cashier';
+
+            const currentAllowed = Array.isArray(acc.allowedTabs)
+                ? acc.allowedTabs
+                : (ROLE_DEFAULT_PERMISSIONS[acc.role || 'cashier'] || ROLE_DEFAULT_PERMISSIONS.cashier);
+
+            const checklist = document.getElementById('perm-menu-checklist');
+            if (checklist) {
+                checklist.innerHTML = ALL_MENU_TABS.map(tab => {
+                    const checked = currentAllowed.includes(tab.id) ? 'checked' : '';
+                    const isMaster = tab.label.startsWith('Master') || tab.id.startsWith('tab-master-') || tab.id === 'tab-devices' || tab.id === 'tab-backup-restore';
+                    return `
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border ${isMaster ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-200'} cursor-pointer hover:bg-blue-50 transition">
+                            <input type="checkbox" class="perm-tab-checkbox w-4 h-4 accent-blue-700" value="${escapeHTML(tab.id)}" ${checked}>
+                            <span class="font-bold text-slate-800">${escapeHTML(tab.label)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+            openModal('modal-account-permissions');
+        }
+        window.openAccountPermissionsModal = openAccountPermissionsModal;
+
+        function applyRolePresetToPermissionCheckboxes(role) {
+            const preset = ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.cashier;
+            document.querySelectorAll('.perm-tab-checkbox').forEach(cb => {
+                cb.checked = preset.includes(cb.value);
+            });
+        }
+        window.applyRolePresetToPermissionCheckboxes = applyRolePresetToPermissionCheckboxes;
+
+        function toggleAllPermissionCheckboxes(checked) {
+            document.querySelectorAll('.perm-tab-checkbox').forEach(cb => {
+                cb.checked = Boolean(checked);
+            });
+        }
+        window.toggleAllPermissionCheckboxes = toggleAllPermissionCheckboxes;
+
+        function saveAccountPermissionsFromModal() {
+            const accId = document.getElementById('perm-account-id')?.value;
+            const acc = (userAccounts || []).find(u => u.id === accId);
+            if (!acc) return;
+            acc.role = document.getElementById('perm-role-select')?.value || acc.role || 'cashier';
+            acc.allowedTabs = Array.from(document.querySelectorAll('.perm-tab-checkbox:checked')).map(cb => cb.value);
+
+            if (currentLoggedInUser && currentLoggedInUser.id === acc.id) {
+                currentLoggedInUser.role = acc.role;
+                currentLoggedInUser.allowedTabs = acc.allowedTabs.slice();
+                applySidebarPermissions();
+            }
+
+            saveAllToStorage();
+            renderAccountsApprovalTable();
+            closeModal('modal-account-permissions');
+            showToast(`Hak akses menu untuk ${acc.name || acc.email} berhasil disimpan!`, 'success');
+        }
+        window.saveAccountPermissionsFromModal = saveAccountPermissionsFromModal;
 
         function approveAccount(email) {
             const acc = (userAccounts || []).find(u => String(u.email || '').toLowerCase() === String(email || '').toLowerCase());

@@ -805,6 +805,12 @@
                     <span>v3.18</span>
                     <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950">18x Update</span>
                 </button>
+                <!-- Tombol Chat Internal Owner & Karyawan -->
+                <button type="button" id="topbar-chat-btn" onclick="toggleInternalChat()" title="Chat Internal Owner & Karyawan" class="relative px-2.5 py-1.5 rounded-full border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-900 font-extrabold flex items-center gap-1 shadow-sm transition">
+                    <span>💬</span>
+                    <span class="hidden sm:inline">Chat</span>
+                    <span id="chat-unread-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">0</span>
+                </button>
                 <!-- Badge Role & Nama Akun -->
                 <div class="hidden md:inline-flex items-center gap-2 px-1">
                     <span id="topbar-role-badge" class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">OWNER</span>
@@ -3845,6 +3851,33 @@
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[110] flex flex-col gap-2 pointer-events-none"></div>
 
+    <!-- ==================== WIDGET CHAT INTERNAL OWNER & KARYAWAN ==================== -->
+    <div id="internal-chat-widget" class="hidden no-print fixed bottom-4 right-4 z-[115] w-[calc(100vw-2rem)] sm:w-96 max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden flex flex-col" style="height: 460px; max-height: 78vh;">
+        <div class="px-4 py-3 bg-gradient-to-r from-[#0f214d] via-blue-900 to-emerald-900 text-white flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+                <div class="text-xs font-black uppercase tracking-wide flex items-center gap-1.5">
+                    <span>💬</span><span>Chat Internal Tim</span>
+                </div>
+                <div id="chat-active-user-label" class="text-[10px] text-blue-200 font-semibold truncate">Owner ↔ Karyawan</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="clearInternalChatRoom()" title="Bersihkan pesan room ini" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold">🗑</button>
+                <button type="button" onclick="toggleInternalChat(false)" title="Tutup Chat" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-black">✕</button>
+            </div>
+        </div>
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2 text-xs shrink-0">
+            <label for="chat-room-select" class="text-[10px] font-extrabold text-slate-500 uppercase shrink-0">Tujuan:</label>
+            <select id="chat-room-select" onchange="onChatRoomChange()" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 outline-none focus:border-blue-600">
+                <option value="ALL">📢 Grup (Semua Tim)</option>
+            </select>
+        </div>
+        <div id="chat-messages-body" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-100/70 text-xs"></div>
+        <form onsubmit="event.preventDefault(); sendInternalChatMessage();" class="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+            <input type="text" id="chat-message-input" placeholder="Tulis pesan..." autocomplete="off" class="flex-1 min-w-0 px-3.5 py-2 rounded-full border border-slate-300 bg-slate-50 font-semibold text-xs text-slate-900 outline-none focus:border-blue-600 focus:bg-white">
+            <button type="submit" class="px-4 py-2 rounded-full bg-blue-800 hover:bg-blue-900 text-white font-black text-xs shadow transition shrink-0">Kirim</button>
+        </form>
+    </div>
+
     <!-- ==================== DROPDOWN KUSTOM SKU (SELALU DI BAWAH INPUT) ==================== -->
     <div id="sku-autocomplete-popup" class="no-print fixed z-[9999] hidden bg-white border border-slate-300 rounded-xl shadow-2xl overflow-y-auto max-h-60 text-xs"></div>
 
@@ -4018,6 +4051,7 @@
         let ppnNsfpMap = {};
         let asetTetapList = [];
         let closedPeriods = [];
+        let internalChatMessages = [];
         let deletedIds = {
             masterItems: [],
             penjualanList: [],
@@ -4843,6 +4877,7 @@
                 savedHargaList, priceMatchingList, kasList, kasbonList, payrollList, konsinyasiList, returSupplierList, gudangMutasiList,
                 auditLogList: trimmedAudit,
                 ppnNsfpMap, asetTetapList, closedPeriods,
+                internalChatMessages: Array.isArray(internalChatMessages) ? internalChatMessages.slice(-200) : [],
                 deletedIds: trimmedDeleted,
                 lastSyncTime, settingsUpdatedAt, stores, penerbitMasters, memberMasters, employeeMasters, adminRates,
                 storeChannels, customChannelFees, userAccounts, gsheetsUrl
@@ -4890,6 +4925,7 @@
                     if (d.ppnNsfpMap && typeof d.ppnNsfpMap === 'object') ppnNsfpMap = d.ppnNsfpMap;
                     if (Array.isArray(d.asetTetapList)) asetTetapList = d.asetTetapList;
                     if (Array.isArray(d.closedPeriods)) closedPeriods = d.closedPeriods;
+                    if (Array.isArray(d.internalChatMessages)) internalChatMessages = d.internalChatMessages;
                     if (d.deletedIds && typeof d.deletedIds === 'object') {
                         deletedIds = { ...deletedIds, ...d.deletedIds };
                     }
@@ -5228,6 +5264,136 @@
         window.changeQuranQari = changeQuranQari;
         window.prevQuranSurah = prevQuranSurah;
         window.nextQuranSurah = nextQuranSurah;
+
+        // -------------------- JADWAL SHALAT & PENGINGAT ADZAN --------------------
+        const PRAYER_CITY_KEY = 'mustaqim_prayer_city_v1';
+        const PRAYER_ADZAN_KEY = 'mustaqim_prayer_adzan_v1';
+
+        function renderPrayerTimesGrid(timings, cityLabel) {
+            const grid = document.getElementById('prayer-times-grid');
+            const locLabel = document.getElementById('prayer-location-label');
+            const nextBadge = document.getElementById('prayer-next-badge');
+            if (locLabel && cityLabel) locLabel.textContent = `Wilayah: ${cityLabel}`;
+
+            const list = [
+                { key: 'Fajr', label: 'Subuh', time: timings?.Fajr || '04:30' },
+                { key: 'Dhuhr', label: 'Dzuhur', time: timings?.Dhuhr || '12:00' },
+                { key: 'Asr', label: 'Ashar', time: timings?.Asr || '15:15' },
+                { key: 'Maghrib', label: 'Maghrib', time: timings?.Maghrib || '18:00' },
+                { key: 'Isha', label: 'Isya', time: timings?.Isha || '19:15' }
+            ];
+
+            if (grid) {
+                grid.innerHTML = list.map(p => `
+                    <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+                        <div class="text-[10px] font-extrabold text-emerald-700 uppercase">${escapeHTML(p.label)}</div>
+                        <div class="text-base font-black text-slate-900 mt-0.5">${escapeHTML(String(p.time).slice(0, 5))}</div>
+                    </div>
+                `).join('');
+            }
+            if (nextBadge) {
+                nextBadge.textContent = 'Aktif';
+            }
+        }
+
+        async function fetchPrayerTimesByCoords(lat, lng, label) {
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&method=11`);
+                const json = await res.json();
+                if (json?.data?.timings) {
+                    renderPrayerTimesGrid(json.data.timings, label || `${lat.toFixed(2)}, ${lng.toFixed(2)}`);
+                    return;
+                }
+            } catch (e) {}
+            renderPrayerTimesGrid(null, label || 'Jakarta, Indonesia');
+        }
+
+        async function fetchPrayerTimesByCity(city) {
+            const cleanCity = String(city || 'Jakarta').trim() || 'Jakarta';
+            try {
+                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(cleanCity)}&country=Indonesia&method=11`);
+                const json = await res.json();
+                if (json?.data?.timings) {
+                    renderPrayerTimesGrid(json.data.timings, `${cleanCity}, Indonesia`);
+                    return;
+                }
+            } catch (e) {}
+            renderPrayerTimesGrid(null, `${cleanCity}, Indonesia`);
+        }
+
+        function savePrayerCity() {
+            const inp = document.getElementById('prayer-city-input');
+            const city = String(inp?.value || '').trim() || 'Jakarta';
+            try { localStorage.setItem(PRAYER_CITY_KEY, city); } catch (e) {}
+            fetchPrayerTimesByCity(city);
+            showToast(`Jadwal shalat diperbarui untuk kota ${city}.`, 'success');
+        }
+        window.savePrayerCity = savePrayerCity;
+
+        function detectPrayerLocation(showFeedback = false) {
+            if (!navigator.geolocation) {
+                if (showFeedback) showToast('Browser tidak mendukung deteksi lokasi otomatis.', 'warning');
+                fetchPrayerTimesByCity(localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta');
+                return;
+            }
+            if (showFeedback) showToast('Mendeteksi lokasi Anda...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    fetchPrayerTimesByCoords(latitude, longitude, `Lokasi Anda (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+                    if (showFeedback) showToast('Lokasi berhasil terdeteksi!', 'success');
+                },
+                () => {
+                    if (showFeedback) showToast('Izin lokasi ditolak, menggunakan kota tersimpan.', 'warning');
+                    fetchPrayerTimesByCity(localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta');
+                },
+                { timeout: 8000 }
+            );
+        }
+        window.detectPrayerLocation = detectPrayerLocation;
+
+        function toggleAdzanSetting() {
+            const checked = Boolean(document.getElementById('prayer-adzan-toggle')?.checked);
+            try { localStorage.setItem(PRAYER_ADZAN_KEY, checked ? '1' : '0'); } catch (e) {}
+            showToast(checked ? 'Pengingat adzan otomatis diaktifkan.' : 'Pengingat adzan otomatis dinonaktifkan.', 'info');
+        }
+        window.toggleAdzanSetting = toggleAdzanSetting;
+
+        function playAdzanSound(isTest = false) {
+            const audio = document.getElementById('adzan-audio-player');
+            if (!audio) return;
+            audio.currentTime = 0;
+            audio.play().then(() => {
+                if (isTest) showToast('Memutar suara adzan...', 'success');
+            }).catch(() => {
+                if (isTest) showToast('Gagal memutar audio adzan (diblokir browser).', 'warning');
+            });
+        }
+        window.playAdzanSound = playAdzanSound;
+
+        function stopAdzanSound() {
+            const audio = document.getElementById('adzan-audio-player');
+            if (!audio) return;
+            audio.pause();
+            audio.currentTime = 0;
+            showToast('Suara adzan dihentikan.', 'info');
+        }
+        window.stopAdzanSound = stopAdzanSound;
+
+        function initPrayerTimesWidget() {
+            let savedCity = 'Jakarta';
+            let savedAdzan = false;
+            try {
+                savedCity = localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta';
+                savedAdzan = localStorage.getItem(PRAYER_ADZAN_KEY) === '1';
+            } catch (e) {}
+            const cityInp = document.getElementById('prayer-city-input');
+            const toggle = document.getElementById('prayer-adzan-toggle');
+            if (cityInp && !cityInp.value) cityInp.value = savedCity;
+            if (toggle) toggle.checked = savedAdzan;
+            fetchPrayerTimesByCity(savedCity);
+        }
+        window.initPrayerTimesWidget = initPrayerTimesWidget;
 
         function updateFinanceLockUI() {
             const badge = document.getElementById('finance-lock-badge');
@@ -12029,6 +12195,173 @@
         }
         window.logoutUserSession = logoutUserSession;
 
+        // ==================== CHAT INTERNAL OWNER & KARYAWAN ====================
+        const CHAT_LAST_READ_KEY = 'mustaqim_chat_last_read_ts';
+
+        function getCurrentChatActor() {
+            const email = String(currentLoggedInUser?.email || OWNER_EMAIL).trim().toLowerCase();
+            const name = String(currentLoggedInUser?.name || (email === OWNER_EMAIL.toLowerCase() ? 'Owner Mustaqim' : 'Karyawan')).trim();
+            const role = String(currentLoggedInUser?.role || (email === OWNER_EMAIL.toLowerCase() ? 'owner' : 'staff')).toLowerCase();
+            return { email, name, role };
+        }
+
+        function getDirectRoomId(emailA, emailB) {
+            const pair = [String(emailA || '').trim().toLowerCase(), String(emailB || '').trim().toLowerCase()].sort();
+            return `DM:${pair[0]}|${pair[1]}`;
+        }
+
+        function populateChatRoomDropdown() {
+            const sel = document.getElementById('chat-room-select');
+            if (!sel) return;
+            const prev = sel.value || 'ALL';
+            const me = getCurrentChatActor();
+
+            const contacts = new Map();
+            // Selalu sediakan kontak Owner untuk karyawan
+            if (me.email !== OWNER_EMAIL.toLowerCase()) {
+                contacts.set(OWNER_EMAIL.toLowerCase(), { name: 'Owner Mustaqim', label: '👑 Owner Mustaqim' });
+            }
+            (employeeMasters || []).forEach(emp => {
+                const em = String(emp?.email || '').trim().toLowerCase();
+                if (!em || em === me.email) return;
+                contacts.set(em, { name: emp.nama || em, label: `👤 ${emp.nama || em} (${emp.jabatan || 'Staf'})` });
+            });
+            (userAccounts || []).forEach(acc => {
+                const em = String(acc?.email || '').trim().toLowerCase();
+                if (!em || em === me.email || contacts.has(em)) return;
+                contacts.set(em, { name: acc.name || em, label: `👤 ${acc.name || em}` });
+            });
+
+            const dmOptions = Array.from(contacts.entries()).map(([em, info]) => {
+                const roomId = getDirectRoomId(me.email, em);
+                return `<option value="${escapeHTML(roomId)}">${escapeHTML(info.label)}</option>`;
+            }).join('');
+
+            sel.innerHTML = `<option value="ALL">📢 Grup (Semua Tim)</option>${dmOptions}`;
+            if (Array.from(sel.options).some(o => o.value === prev)) {
+                sel.value = prev;
+            }
+        }
+
+        function updateChatUnreadBadge() {
+            const badge = document.getElementById('chat-unread-badge');
+            if (!badge) return;
+            const widget = document.getElementById('internal-chat-widget');
+            if (widget && !widget.classList.contains('hidden')) {
+                badge.classList.add('hidden');
+                return;
+            }
+            const me = getCurrentChatActor();
+            const lastRead = Number(localStorage.getItem(CHAT_LAST_READ_KEY) || 0);
+            const unread = (internalChatMessages || []).filter(msg => {
+                if (!msg || (Number(msg.ts) || 0) <= lastRead) return false;
+                if (String(msg.senderEmail || '').toLowerCase() === me.email) return false;
+                if (msg.roomId === 'ALL') return true;
+                return String(msg.roomId || '').includes(me.email);
+            }).length;
+            badge.textContent = unread > 99 ? '99+' : String(unread);
+            badge.classList.toggle('hidden', unread <= 0);
+        }
+        window.updateChatUnreadBadge = updateChatUnreadBadge;
+
+        function markInternalChatRead() {
+            try { localStorage.setItem(CHAT_LAST_READ_KEY, String(Date.now())); } catch (e) {}
+            updateChatUnreadBadge();
+        }
+
+        function toggleInternalChat(forceState) {
+            const widget = document.getElementById('internal-chat-widget');
+            if (!widget) return;
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : widget.classList.contains('hidden');
+            widget.classList.toggle('hidden', !shouldOpen);
+            if (shouldOpen) {
+                populateChatRoomDropdown();
+                const me = getCurrentChatActor();
+                const lbl = document.getElementById('chat-active-user-label');
+                if (lbl) lbl.textContent = `Masuk sebagai: ${me.name} (${me.role.toUpperCase()})`;
+                renderInternalChatMessages();
+                markInternalChatRead();
+                setTimeout(() => document.getElementById('chat-message-input')?.focus(), 80);
+            }
+        }
+        window.toggleInternalChat = toggleInternalChat;
+
+        function onChatRoomChange() {
+            renderInternalChatMessages();
+            markInternalChatRead();
+        }
+        window.onChatRoomChange = onChatRoomChange;
+
+        function renderInternalChatMessages() {
+            const body = document.getElementById('chat-messages-body');
+            if (!body) return;
+            const roomId = document.getElementById('chat-room-select')?.value || 'ALL';
+            const me = getCurrentChatActor();
+            const list = (internalChatMessages || []).filter(m => (m?.roomId || 'ALL') === roomId);
+
+            if (!list.length) {
+                body.innerHTML = `<div class="h-full flex items-center justify-center text-center text-slate-400 font-bold px-4">Belum ada pesan di ruang chat ini. Mulai percakapan sekarang!</div>`;
+                return;
+            }
+
+            body.innerHTML = list.map(m => {
+                const isMine = String(m.senderEmail || '').toLowerCase() === me.email;
+                const timeStr = m.time || '';
+                return `
+                    <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                        <div class="text-[10px] font-bold text-slate-500 mb-0.5 px-1">
+                            ${escapeHTML(isMine ? 'Anda' : (m.senderName || m.senderEmail || 'Pengguna'))} • ${escapeHTML(timeStr)}
+                        </div>
+                        <div class="max-w-[82%] px-3.5 py-2 rounded-2xl shadow-sm leading-relaxed break-words ${isMine ? 'bg-blue-800 text-white rounded-br-sm' : 'bg-white text-slate-900 border border-slate-200 rounded-bl-sm'}">
+                            ${escapeHTML(m.text || '')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            body.scrollTop = body.scrollHeight;
+        }
+        window.renderInternalChatMessages = renderInternalChatMessages;
+
+        function sendInternalChatMessage() {
+            const inp = document.getElementById('chat-message-input');
+            const text = String(inp?.value || '').trim();
+            if (!text) return;
+            const roomId = document.getElementById('chat-room-select')?.value || 'ALL';
+            const me = getCurrentChatActor();
+            const now = Date.now();
+            const d = new Date(now);
+            const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+            if (!Array.isArray(internalChatMessages)) internalChatMessages = [];
+            internalChatMessages.push({
+                id: 'chat-' + now + '-' + Math.floor(Math.random() * 1000),
+                roomId,
+                senderEmail: me.email,
+                senderName: me.name,
+                senderRole: me.role,
+                text,
+                ts: now,
+                time
+            });
+            if (internalChatMessages.length > 200) {
+                internalChatMessages = internalChatMessages.slice(-200);
+            }
+            if (inp) inp.value = '';
+            saveAllToStorage();
+            renderInternalChatMessages();
+            markInternalChatRead();
+        }
+        window.sendInternalChatMessage = sendInternalChatMessage;
+
+        function clearInternalChatRoom() {
+            const roomId = document.getElementById('chat-room-select')?.value || 'ALL';
+            internalChatMessages = (internalChatMessages || []).filter(m => (m?.roomId || 'ALL') !== roomId);
+            saveAllToStorage();
+            renderInternalChatMessages();
+            showToast('Pesan pada ruang chat ini dibersihkan.', 'info');
+        }
+        window.clearInternalChatRoom = clearInternalChatRoom;
+
         function bootMustaqimERP() {
             try {
                 loadAllFromStorage();
@@ -12042,6 +12375,7 @@
                 updatePendingAccountsBadge();
                 updateBadgesAndHomeKPI();
                 renderNotifCenter();
+                if (typeof updateChatUnreadBadge === 'function') updateChatUnreadBadge();
                 if (typeof initQuranPlayer === 'function') initQuranPlayer();
                 if (typeof initPrayerTimesWidget === 'function') initPrayerTimesWidget();
                 if (typeof initPriceMatchingRows === 'function') initPriceMatchingRows(15);

@@ -748,6 +748,20 @@
                     <span id="topbar-role-badge" class="px-2.5 py-1 rounded-full bg-blue-600 text-white text-[10px] font-black uppercase tracking-wider shadow-sm">OWNER</span>
                     <span id="topbar-user-name" class="text-slate-700 font-bold max-w-[140px] truncate">Owner Mustaqim</span>
                 </div>
+                <!-- Tombol Lonceng Notifikasi Perubahan -->
+                <div class="relative">
+                    <button type="button" onclick="toggleNotifPanel()" title="Riwayat Perubahan (Harga, Diskon, Produk Baru)" class="relative px-2.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-amber-50 hover:border-amber-400 text-slate-700 font-extrabold flex items-center gap-1 shadow-sm transition">
+                        <span>🔔</span>
+                        <span id="notif-unread-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black inline-flex items-center justify-center">0</span>
+                    </button>
+                    <div id="notif-dropdown-panel" class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-2xl z-50 overflow-hidden">
+                        <div class="px-4 py-3 bg-[#0f214d] text-white flex items-center justify-between gap-2">
+                            <span class="text-xs font-black uppercase">🔔 Notifikasi Perubahan</span>
+                            <button type="button" onclick="markAllNotifRead()" class="text-[10px] font-bold text-amber-300 hover:underline">Tandai Dibaca</button>
+                        </div>
+                        <div id="notif-list-body" class="max-h-80 overflow-y-auto divide-y divide-slate-100 text-xs p-2 space-y-1"></div>
+                    </div>
+                </div>
                 <!-- Tombol Keluar -->
                 <button type="button" onclick="logoutUserSession()" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700 font-extrabold flex items-center gap-1.5 shadow-sm transition">
                     <span>↪</span><span>Keluar</span>
@@ -3953,717 +3967,75 @@
         function recordAuditLog(action, detail) {
             if (!Array.isArray(auditLogList)) auditLogList = [];
             auditLogList.unshift({
+                id: 'aud-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                ts: Date.now(),
                 time: new Date().toLocaleString('id-ID'),
                 actor: currentLoggedInUser?.email || OWNER_EMAIL,
                 action: String(action || 'INFO'),
                 detail: String(detail || '')
             });
             if (auditLogList.length > 50) auditLogList.length = 50;
+            if (typeof renderNotifCenter === 'function') renderNotifCenter();
         }
         window.recordAuditLog = recordAuditLog;
-        function buildSupabaseHeaders(key, extra = {}) {
-            const headers = { 'apikey': key, ...extra };
-            // Legacy anon JWT (eyJ...) requires Authorization Bearer; new sb_publishable_... keys work with apikey only
-            if (String(key || '').startsWith('eyJ')) {
-                headers['Authorization'] = `Bearer ${key}`;
-            }
-            return headers;
-        }
 
-        async function saveAndPushSupabase() {
-            const url = String(document.getElementById('sb-url-input')?.value || '').trim().replace(/\/+$/, '');
-            const key = String(document.getElementById('sb-key-input')?.value || '').trim();
-            if (!url || !key) {
-                showToast('Isi Project URL dan Anon / Public Key Supabase terlebih dahulu.', 'warning');
-                return;
+        const NOTIF_LAST_READ_KEY = 'mustaqim_notif_last_read_ts';
+
+        function toggleNotifPanel() {
+            const panel = document.getElementById('notif-dropdown-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                renderNotifCenter();
             }
+        }
+        window.toggleNotifPanel = toggleNotifPanel;
+
+        function markAllNotifRead() {
             try {
-                localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-                updateSupabaseStatusUI(false, 'Menyimpan ke Cloud...');
-
-                // Ringkas log & riwayat hapus agar payload lebih ringan dan tidak kena HTTP 504
-                if (Array.isArray(auditLogList) && auditLogList.length > 50) auditLogList = auditLogList.slice(0, 50);
-                if (deletedIds && typeof deletedIds === 'object') {
-                    Object.keys(deletedIds).forEach(k => {
-                        if (Array.isArray(deletedIds[k]) && deletedIds[k].length > 300) {
-                            deletedIds[k] = deletedIds[k].slice(-300);
-                        }
-                    });
-                }
-
-                const payload = {
-                    id: 'main',
-                    data: buildErpStatePayload(),
-                    updated_at: new Date().toISOString(),
-                    updated_by: currentLoggedInUser?.email || OWNER_EMAIL
-                };
-                const bodyStr = JSON.stringify(payload);
-                const sizeKb = Math.round(bodyStr.length / 1024);
-
-                const res = await fetch(`${url}/rest/v1/erp_state?id=eq.main`, {
-                    method: 'PATCH',
-                    headers: buildSupabaseHeaders(key, {
-                        'Content-Type': 'application/json',
-                        'Prefer': 'return=minimal'
-                    }),
-                    body: JSON.stringify({
-                        data: payload.data,
-                        updated_at: payload.updated_at,
-                        updated_by: payload.updated_by
-                    })
-                });
-                if (!res.ok) {
-                    const errText = await res.text().catch(() => '');
-                    throw new Error(`HTTP ${res.status} (${sizeKb} KB)${errText ? ' - ' + errText.slice(0, 100) : ''}`);
-                }
-                lastSyncTime = new Date().toLocaleString('id-ID');
-                saveAllToStorage();
-                updateSupabaseStatusUI(true, `Tersinkron (${sizeKb} KB)`);
-                showToast(`Data (${sizeKb} KB) berhasil dikirim ke Supabase Cloud!`, 'success');
-            } catch (err) {
-                console.error('Supabase push error:', err);
-                updateSupabaseStatusUI(false, 'Gagal Push Data');
-                showToast(`Gagal mengirim data ke Supabase (${err.message}).`, 'error');
-            }
+                localStorage.setItem(NOTIF_LAST_READ_KEY, String(Date.now()));
+            } catch (e) {}
+            renderNotifCenter();
         }
-        window.saveAndPushSupabase = saveAndPushSupabase;
+        window.markAllNotifRead = markAllNotifRead;
 
-        async function pullFromSupabase() {
-            const url = String(document.getElementById('sb-url-input')?.value || getSupabaseConfig().url || '').trim().replace(/\/+$/, '');
-            const key = String(document.getElementById('sb-key-input')?.value || getSupabaseConfig().key || '').trim();
-            if (!url || !key) {
-                showToast('Isi Project URL dan Anon / Public Key Supabase terlebih dahulu.', 'warning');
+        function renderNotifCenter() {
+            const badge = document.getElementById('notif-unread-badge');
+            const body = document.getElementById('notif-list-body');
+            const lastRead = Number(localStorage.getItem(NOTIF_LAST_READ_KEY) || 0);
+            const logs = Array.isArray(auditLogList) ? auditLogList.slice(0, 30) : [];
+            const unreadCount = logs.filter(l => (Number(l.ts) || 0) > lastRead).length;
+
+            if (badge) {
+                badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+                badge.classList.toggle('hidden', unreadCount <= 0);
+            }
+            if (!body) return;
+            if (!logs.length) {
+                body.innerHTML = '<div class="p-4 text-center text-slate-400 font-bold">Belum ada notifikasi perubahan.</div>';
                 return;
             }
-            try {
-                localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-                updateSupabaseStatusUI(false, 'Menarik dari Cloud...');
-                const res = await fetch(`${url}/rest/v1/erp_state?id=eq.main&select=data,updated_at`, {
-                    headers: buildSupabaseHeaders(key)
-                });
-                if (!res.ok) {
-                    const errText = await res.text().catch(() => '');
-                    throw new Error(`HTTP ${res.status}${errText ? ' - ' + errText.slice(0, 120) : ''}`);
-                }
-                const rows = await res.json();
-                const d = rows?.[0]?.data || {};
-                if (Array.isArray(d.masterItems)) masterItems = d.masterItems;
-                if (Array.isArray(d.penjualanList)) penjualanList = d.penjualanList;
-                if (Array.isArray(d.kulakanList)) kulakanList = d.kulakanList;
-                if (Array.isArray(d.pencairanList)) pencairanList = d.pencairanList;
-                if (Array.isArray(d.returList)) returList = d.returList;
-                if (Array.isArray(d.savedHargaList)) savedHargaList = d.savedHargaList;
-                if (Array.isArray(d.priceMatchingList)) priceMatchingList = d.priceMatchingList;
-                if (Array.isArray(d.kasList)) kasList = d.kasList;
-                if (Array.isArray(d.gudangMutasiList)) gudangMutasiList = d.gudangMutasiList;
-                if (Array.isArray(d.auditLogList)) auditLogList = d.auditLogList;
-                if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
-                if (Array.isArray(d.penerbitMasters)) penerbitMasters = d.penerbitMasters;
-                if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = d.memberMasters;
-                if (d.adminRates && typeof d.adminRates === 'object') adminRates = d.adminRates;
-                if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = d.storeChannels;
-                if (Array.isArray(d.customChannelFees)) customChannelFees = d.customChannelFees;
-                if (Array.isArray(d.userAccounts)) userAccounts = d.userAccounts;
-                if (typeof d.gsheetsUrl === 'string') gsheetsUrl = d.gsheetsUrl;
-                ensureDefaultOwnerAccount();
-                ensureDefaultAdminRates();
-                rebuildMasterIndex();
-                lastSyncTime = new Date().toLocaleString('id-ID');
-                saveAllToStorage();
-                populateAllDropdowns();
-                renderAccountsApprovalTable();
-                renderMasterTable();
-                renderCekStokTable();
-                updateSupabaseStatusUI(true, 'Tersinkron (Pull Berhasil)');
-                showToast('Data & akun terbaru berhasil ditarik dari Supabase Cloud!', 'success');
-            } catch (err) {
-                console.error('Supabase pull error:', err);
-                updateSupabaseStatusUI(false, 'Gagal Tarik Data');
-                showToast('Gagal menarik data dari Supabase. Cek URL & Anon Key.', 'error');
-            }
-        }
-        window.pullFromSupabase = pullFromSupabase;
-
-        window.addEventListener('DOMContentLoaded', bootMustaqimERP);
-
-        async function syncSupabaseSilentPull() {
-            const cfg = getSupabaseConfig();
-            if (!cfg?.url || !cfg?.key) return;
-            try {
-                const res = await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/erp_state?id=eq.main&select=data,updated_at`, {
-                    headers: buildSupabaseHeaders(cfg.key)
-                });
-                if (!res.ok) return;
-                const rows = await res.json();
-                const d = rows?.[0]?.data;
-                if (!d || typeof d !== 'object') return;
-
-                if (Array.isArray(d.masterItems)) masterItems = d.masterItems;
-                if (Array.isArray(d.penjualanList)) penjualanList = d.penjualanList;
-                if (Array.isArray(d.kulakanList)) kulakanList = d.kulakanList;
-                if (Array.isArray(d.pencairanList)) pencairanList = d.pencairanList;
-                if (Array.isArray(d.returList)) returList = d.returList;
-                if (Array.isArray(d.savedHargaList)) savedHargaList = d.savedHargaList;
-                if (Array.isArray(d.priceMatchingList)) priceMatchingList = d.priceMatchingList;
-                if (Array.isArray(d.kasList)) kasList = d.kasList;
-                if (Array.isArray(d.gudangMutasiList)) gudangMutasiList = d.gudangMutasiList;
-                if (Array.isArray(d.auditLogList)) auditLogList = d.auditLogList;
-                if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
-                if (Array.isArray(d.penerbitMasters)) penerbitMasters = d.penerbitMasters;
-                if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = d.memberMasters;
-                if (d.adminRates && typeof d.adminRates === 'object') adminRates = d.adminRates;
-                if (d.storeChannels && typeof d.storeChannels === 'object') storeChannels = d.storeChannels;
-                if (Array.isArray(d.customChannelFees)) customChannelFees = d.customChannelFees;
-                if (Array.isArray(d.userAccounts)) userAccounts = d.userAccounts;
-                if (typeof d.gsheetsUrl === 'string') gsheetsUrl = d.gsheetsUrl;
-
-                ensureDefaultOwnerAccount();
-                ensureDefaultAdminRates();
-                rebuildMasterIndex();
-                lastSyncTime = new Date().toLocaleString('id-ID');
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
-                } catch (e) {}
-
-                populateAllDropdowns();
-                updateBadgesAndHomeKPI();
-                updatePendingAccountsBadge();
-                renderAccountsApprovalTable();
-                renderMasterTable();
-                renderCekStokTable();
-                updateSupabaseStatusUI(true, 'Tersinkron Otomatis');
-            } catch (e) {
-                console.warn('Auto-pull Supabase gagal:', e);
-            }
-        }
-        window.syncSupabaseSilentPull = syncSupabaseSilentPull;
-
-        function bootMustaqimERP() {
-            try {
-                loadAllFromStorage();
-                initAppTheme();
-                updateTopbarUserAndDate();
-                populateMasterDatalist();
-                initQuranPlayer();
-                initPrayerTimesWidget();
-                loadWaFooterConfig();
-                populateAllDropdowns();
-                updateFinanceLockUI();
-                syncSidebarResponsiveState();
-                initPriceMatchingRows(15);
-                resetPenjualanForm();
-                resetKulakanForm();
-                resetPencairanForm();
-                resetReturForm();
-                resetGudangForm();
-                resetKasInputForm();
-                resetWaOrderForm();
-                renderHitungHargaRows(false);
-                updateBadgesAndHomeKPI();
-                initAccountGate();
-                applySidebarPermissions();
-                updateSupabaseStatusUI(Boolean(getSupabaseConfig().key));
-                syncSupabaseSilentPull();
-            } catch (err) {
-                if (!silent) showToast('Gagal mengirim ke Google Sheets.', 'error');
-            } finally {
-                updateGoogleSheetsStatusUI();
-            }
-        }
-
-        // -------------------- SISTEM REGISTRASI AKUN, APPROVAL OWNER & NOTIFIKASI --------------------
-        function computeActivationCode(email) {
-            const clean = String(email || '').trim().toLowerCase();
-            let hash = 7919;
-            for (let i = 0; i < clean.length; i++) {
-                hash = ((hash * 31) + clean.charCodeAt(i)) % 1000000;
-            }
-            return 'MSTQ-' + String(hash).padStart(6, '0');
-        }
-
-        function buildOwnerNotificationLinks(user) {
-            const textMsg =
-`Assalamu'alaikum Owner MUSTAQIM ERP,
-Mohon persetujuan (Approval) registrasi akun baru:
-
-• Nama / Toko: ${user.name}
-• Email: ${user.email}
-• No. WA: ${user.wa}
-• Tanggal Daftar: ${user.registeredAt}
-• Kode Aktivasi Approval: ${user.activationCode}
-
-Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. Terima kasih.`;
-
-            const waUrl = `https://wa.me/${OWNER_WA_INTERNATIONAL}?text=${encodeURIComponent(textMsg)}`;
-            const subject = `[APPROVAL AKUN] Registrasi Baru MUSTAQIM ERP - ${user.name}`;
-            const emailUrl = `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(textMsg)}`;
-            return { waUrl, emailUrl };
-        }
-
-        function switchAuthMode(mode) {
-            const modes = ['login', 'register', 'activate'];
-            modes.forEach(m => {
-                const panel = document.getElementById(`auth-panel-${m}`);
-                const btn = document.getElementById(`auth-tab-btn-${m}`);
-                if (panel) panel.classList.toggle('hidden', m !== mode);
-                if (btn) {
-                    if (m === mode) {
-                        btn.className = 'py-2.5 rounded-xl bg-blue-900 text-white shadow transition';
-                    } else {
-                        btn.className = 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
-                    }
-                }
-            });
-        }
-        window.switchAuthMode = switchAuthMode;
-
-        function togglePasswordVisibility(inputId, btn) {
-            const inp = document.getElementById(inputId);
-            if (!inp) return;
-            const isHidden = inp.type === 'password';
-            inp.type = isHidden ? 'text' : 'password';
-            const sizeCls = inputId === 'reg-password-input' ? 'w-4 h-4' : 'w-5 h-5';
-            if (btn) {
-                btn.innerHTML = isHidden
-                    ? `<svg class="${sizeCls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`
-                    : `<svg class="${sizeCls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`;
-            }
-        }
-        window.togglePasswordVisibility = togglePasswordVisibility;
-
-        function updatePendingAccountsBadge() {
-            const badge = document.getElementById('header-pending-badge');
-            if (!badge) return;
-            const pendingCount = (userAccounts || []).filter(u => u && u.status === 'Pending').length;
-            badge.textContent = String(pendingCount);
-            badge.classList.toggle('hidden', pendingCount <= 0);
-        }
-        window.updatePendingAccountsBadge = updatePendingAccountsBadge;
-
-        function initAccountGate() {
-            const savedSessionEmail = localStorage.getItem('mustaqim_logged_in_email');
-            if (savedSessionEmail) {
-                const acc = userAccounts.find(u => u.email.toLowerCase() === savedSessionEmail.toLowerCase() && u.status === 'Approved');
-                if (acc) {
-                    currentLoggedInUser = acc;
-                    document.getElementById('header-active-user').textContent = acc.name;
-                    document.getElementById('device-gate-overlay').classList.add('hidden');
-                }
-            }
-            updatePendingAccountsBadge();
-            updateTopbarUserAndDate();
-            renderAccountsApprovalTable();
-        }
-
-        async function syncSupabaseSilentPush() {
-            const cfg = getSupabaseConfig();
-            if (!cfg?.url || !cfg?.key) return;
-            try {
-                await fetch(`${cfg.url.replace(/\/+$/, '')}/rest/v1/erp_state?on_conflict=id`, {
-                    method: 'POST',
-                    headers: buildSupabaseHeaders(cfg.key, {
-                        'Content-Type': 'application/json',
-                        'Prefer': 'resolution=merge-duplicates,return=minimal'
-                    }),
-                    body: JSON.stringify({
-                        id: 'main',
-                        data: buildErpStatePayload(),
-                        updated_at: new Date().toISOString(),
-                        updated_by: currentLoggedInUser?.email || 'registrasi-staf'
-                    })
-                });
-            } catch (e) {
-                console.warn('Auto-push Supabase gagal:', e);
-            }
-        }
-        window.syncSupabaseSilentPush = syncSupabaseSilentPush;
-
-        async function submitAccountRegistration() {
-            const name = (document.getElementById('reg-name-input').value || '').trim();
-            const wa = (document.getElementById('reg-wa-input').value || '').trim();
-            const email = (document.getElementById('reg-email-input').value || '').trim().toLowerCase();
-            const password = (document.getElementById('reg-password-input').value || '').trim();
-
-            if (!name || !wa || !email || !password) {
-                showToast('Lengkapi Nama, No. WA, Email, dan Password pendaftaran!', 'warning');
-                return;
-            }
-            if (password.length < 4) {
-                showToast('Password minimal 4 karakter.', 'warning');
-                return;
-            }
-            if (userAccounts.some(u => u.email.toLowerCase() === email)) {
-                showToast('Email ini sudah terdaftar. Silakan masuk atau gunakan Kode Aktivasi.', 'warning');
-                return;
-            }
-
-            const activationCode = computeActivationCode(email);
-            const newUser = {
-                id: 'usr-' + Date.now(),
-                name,
-                wa,
-                email,
-                password,
-                status: 'Pending',
-                role: 'cashier',
-                allowedTabs: ROLE_DEFAULT_PERMISSIONS.cashier.slice(),
-                registeredAt: todayISO(),
-                activationCode
-            };
-            userAccounts.push(newUser);
-            saveAllToStorage();
-            await syncSupabaseSilentPush();
-            renderAccountsApprovalTable();
-
-            const links = buildOwnerNotificationLinks(newUser);
-            document.getElementById('reg-notify-wa-btn').href = links.waUrl;
-            document.getElementById('reg-notify-email-btn').href = links.emailUrl;
-            document.getElementById('reg-success-box').classList.remove('hidden');
-            document.getElementById('act-email-input').value = email;
-
-            showToast('Pendaftaran berhasil & otomatis terkirim ke Cloud Owner!', 'success');
-        }
-        window.submitAccountRegistration = submitAccountRegistration;
-
-        function submitAccountLogin() {
-            const emailInput = document.getElementById('login-email-input');
-            const passwordInput = document.getElementById('login-password-input');
-            const email = String(emailInput?.value || '').trim().toLowerCase();
-            const password = String(passwordInput?.value || '').trim();
-            const pendingBox = document.getElementById('login-pending-alert');
-            if (pendingBox) pendingBox.classList.add('hidden');
-
-            if (!email || !password) {
-                showToast('Masukkan Email dan Password akun Anda.', 'warning');
-                return;
-            }
-
-            const acc = userAccounts.find(u =>
-                String(u?.email || '').trim().toLowerCase() === email &&
-                String(u?.password || '') === password
-            );
-
-            if (!acc) {
-                showToast('Email atau password tidak cocok.', 'error');
-                return;
-            }
-
-            if (acc.status !== 'Approved') {
-                if (pendingBox) {
-                    pendingBox.classList.remove('hidden');
-                    const links = buildOwnerNotificationLinks(acc);
-                    const waLink = document.getElementById('pending-wa-link');
-                    const emailLink = document.getElementById('pending-email-link');
-                    if (waLink) waLink.href = links.waUrl;
-                    if (emailLink) emailLink.href = links.emailUrl;
-                }
-                showToast('Akun Anda masih menunggu persetujuan Owner.', 'warning');
-                return;
-            }
-
-            currentLoggedInUser = acc;
-            localStorage.setItem('mustaqim_logged_in_email', acc.email);
-            const activeUserEl = document.getElementById('header-active-user');
-            if (activeUserEl) activeUserEl.textContent = acc.name;
-            document.getElementById('device-gate-overlay')?.classList.add('hidden');
-            recordAuditLog('LOGIN', `Login berhasil (multi-device): ${acc.email}`);
-            saveAllToStorage();
-            applySidebarPermissions();
-            updateTopbarUserAndDate();
-            renderAccountsApprovalTable();
-            showToast(`Selamat datang, ${acc.name}!`, 'success');
-        }
-        window.submitAccountLogin = submitAccountLogin;
-
-        function getUserAllowedTabs(user) {
-            if (!user) return ROLE_DEFAULT_PERMISSIONS.owner;
-            const email = String(user.email || '').toLowerCase();
-            if (email === OWNER_EMAIL.toLowerCase() || user.role === 'owner') {
-                return ROLE_DEFAULT_PERMISSIONS.owner;
-            }
-            if (Array.isArray(user.allowedTabs)) {
-                return user.allowedTabs;
-            }
-            return ROLE_DEFAULT_PERMISSIONS[user.role] || ROLE_DEFAULT_PERMISSIONS.cashier;
-        }
-
-        function canUserAccessTab(tabId) {
-            if (!currentLoggedInUser) return true;
-            const allowed = getUserAllowedTabs(currentLoggedInUser);
-            return allowed.includes(tabId);
-        }
-
-        function applySidebarPermissions() {
-            const isOwner = !currentLoggedInUser ||
-                String(currentLoggedInUser.email || '').toLowerCase() === OWNER_EMAIL.toLowerCase() ||
-                currentLoggedInUser.role === 'owner';
-
-            document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
-                const tabId = btn.dataset.nav;
-                const allowed = canUserAccessTab(tabId);
-
-                // Semua menu tetap terlihat (jangan disembunyikan)
-                btn.classList.remove('hidden');
-
-                // Hapus ikon gembok lama agar tidak dobel saat fungsi dipanggil ulang
-                btn.querySelector('.perm-lock-icon')?.remove();
-
-                if (!allowed) {
-                    btn.classList.add('opacity-50');
-                    const lock = document.createElement('span');
-                    lock.className = 'perm-lock-icon ml-auto text-[10px] shrink-0';
-                    lock.textContent = '🔒';
-                    btn.appendChild(lock);
-                } else {
-                    btn.classList.remove('opacity-50');
-                }
-            });
-
-            // Pastikan seluruh grup menu di sidebar tetap terlihat
-            document.querySelectorAll('.sidebar-group').forEach(group => {
-                group.classList.remove('hidden');
-            });
-
-            const lockBtn = document.querySelector('button[onclick="lockFinanceMenu()"]');
-            if (lockBtn) lockBtn.classList.toggle('hidden', !isOwner && !financeUnlocked);
-        }
-
-        function getRoleLabel(role) {
-            const map = {
-                owner: 'Owner',
-                finance: 'Keuangan',
-                warehouse: 'Admin Gudang',
-                cashier: 'Kasir / CS'
-            };
-            return map[role] || 'Kasir / CS';
-        }
-
-        function openAccountPermissionsModal(userId) {
-            const u = userAccounts.find(x => x.id === userId);
-            if (!u) return;
-            document.getElementById('perm-account-id').value = u.id;
-            document.getElementById('perm-account-subtitle').textContent = `${u.name} (${u.email})`;
-            const role = u.role || 'cashier';
-            document.getElementById('perm-role-select').value = role;
-
-            const allowed = Array.isArray(u.allowedTabs)
-                ? u.allowedTabs
-                : (ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.cashier);
-
-            const box = document.getElementById('perm-menu-checklist');
-            box.innerHTML = ALL_MENU_TABS.map(t => `
-                <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-blue-50/60 cursor-pointer">
-                    <input type="checkbox" data-perm-tab="${t.id}" ${allowed.includes(t.id) ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-800">
-                    <span class="font-bold text-slate-800">${escapeHTML(t.label)}</span>
-                </label>
-            `).join('');
-
-            openModal('modal-account-permissions');
-        }
-        window.openAccountPermissionsModal = openAccountPermissionsModal;
-
-        function applyRolePresetToPermissionCheckboxes(role) {
-            const preset = ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.cashier;
-            document.querySelectorAll('#perm-menu-checklist input[data-perm-tab]').forEach(cb => {
-                cb.checked = preset.includes(cb.dataset.permTab);
-            });
-        }
-        window.applyRolePresetToPermissionCheckboxes = applyRolePresetToPermissionCheckboxes;
-
-        function toggleAllPermissionCheckboxes(checked) {
-            document.querySelectorAll('#perm-menu-checklist input[data-perm-tab]').forEach(cb => {
-                cb.checked = Boolean(checked);
-            });
-        }
-        window.toggleAllPermissionCheckboxes = toggleAllPermissionCheckboxes;
-
-        function saveAccountPermissionsFromModal() {
-            const id = document.getElementById('perm-account-id')?.value;
-            const u = userAccounts.find(x => x.id === id);
-            if (!u) return;
-            const role = document.getElementById('perm-role-select')?.value || 'cashier';
-            const selectedTabs = Array.from(document.querySelectorAll('#perm-menu-checklist input[data-perm-tab]:checked'))
-                .map(cb => cb.dataset.permTab);
-
-            u.role = role;
-            u.allowedTabs = selectedTabs;
-
-            if (currentLoggedInUser && currentLoggedInUser.id === u.id) {
-                currentLoggedInUser = { ...u };
-            }
-
-            recordAuditLog('UPDATE_PERMISSION', `Ubah role ${u.email} ke ${role} (${selectedTabs.length} menu)`);
-            saveAllToStorage();
-            applySidebarPermissions();
-            renderAccountsApprovalTable();
-            closeModal('modal-account-permissions');
-            showToast(`Hak akses menu untuk ${u.name} berhasil disimpan!`, 'success');
-        }
-        window.saveAccountPermissionsFromModal = saveAccountPermissionsFromModal;
-
-        function renderAccountsApprovalTable() {
-            const tbody = document.getElementById('accounts-approval-tbody');
-            if (!tbody) return;
-            const isOwner = !currentLoggedInUser || currentLoggedInUser.email.toLowerCase() === OWNER_EMAIL || currentLoggedInUser.role === 'owner';
-
-            tbody.innerHTML = userAccounts.map((u, idx) => {
-                const isOwnerRow = u.email.toLowerCase() === OWNER_EMAIL;
-                const role = u.role || (isOwnerRow ? 'owner' : 'cashier');
-                const permCount = getUserAllowedTabs(u).length;
-                const statusBadge = u.status === 'Approved'
-                    ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black">Approved (Aktif)</span>'
-                    : (u.status === 'Rejected'
-                        ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-black">Ditolak</span>'
-                        : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black animate-pulse">Menunggu Approval</span>');
-
-                const waClean = String(u.wa || '').replace(/[^\d]/g, '').replace(/^0/, '62');
-                const replyMsg = `Assalamu'alaikum ${u.name}, pendaftaran akun MUSTAQIM ERP Anda (${u.email}) telah DISETUJUI (Approved) oleh Owner.\n\nKode Aktivasi Anda: ${u.activationCode}\n\nSilakan masuk menggunakan Email & Password Anda (atau masukkan Kode Aktivasi pada tab Kode Aktivasi). Terima kasih.`;
-                const waReplyUrl = waClean ? `https://wa.me/${waClean}?text=${encodeURIComponent(replyMsg)}` : '#';
-
+            body.innerHTML = logs.map(l => {
+                const isNew = (Number(l.ts) || 0) > lastRead;
                 return `
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-bold text-slate-400">${idx + 1}</td>
-                        <td class="px-4 py-3 font-extrabold text-slate-900">${escapeHTML(u.name)}</td>
-                        <td class="px-4 py-3 font-bold text-blue-700">${escapeHTML(u.email)}</td>
-                        <td class="px-4 py-3 font-bold text-slate-700">${escapeHTML(u.wa || '-')}</td>
-                        <td class="px-4 py-3 font-semibold text-slate-500">${escapeHTML(u.registeredAt || '-')}</td>
-                        <td class="px-4 py-3 font-mono font-black text-indigo-700">${escapeHTML(u.activationCode || computeActivationCode(u.email))}</td>
-                        <td class="px-4 py-3 text-center">
-                            <div class="font-extrabold text-slate-900 text-[11px]">${escapeHTML(getRoleLabel(role))}</div>
-                            ${!isOwnerRow && isOwner
-                                ? `<button type="button" onclick="openAccountPermissionsModal('${u.id}')" class="mt-1 px-2.5 py-0.5 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-extrabold text-[10px]">⚙️ Atur Menu (${permCount})</button>`
-                                : `<div class="text-[10px] text-slate-400">${permCount} menu</div>`
-                            }
-                        </td>
-                        <td class="px-4 py-3 text-center">${statusBadge}</td>
-                        <td class="px-4 py-3 text-center">
-                            ${isOwnerRow ? '<span class="text-[11px] font-extrabold text-slate-400">Akun Owner Utama</span>' : (
-                                isOwner ? `
-                                    <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
-                                        ${u.status !== 'Approved' ? `<button type="button" onclick="approveUserAccount('${u.id}')" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] shadow">✓ Approve</button>` : ''}
-                                        ${waClean ? `<a href="${waReplyUrl}" target="_blank" class="px-2.5 py-1 rounded-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-[11px]">📲 Kirim WA</a>` : ''}
-                                        ${u.status !== 'Rejected' ? `<button type="button" onclick="rejectUserAccount('${u.id}')" class="px-2.5 py-1 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-[11px]">Tolak</button>` : ''}
-                                    </div>
-                                ` : '<span class="text-[11px] text-slate-400">Hanya Owner</span>'
-                            )}
-                        </td>
-                    </tr>
+                    <div class="p-2.5 rounded-xl ${isNew ? 'bg-amber-50 border border-amber-200' : 'hover:bg-slate-50'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[9px] font-black">${escapeHTML(l.action || 'INFO')}</span>
+                            <span class="text-[10px] text-slate-400 font-semibold">${escapeHTML(l.time || '')}</span>
+                        </div>
+                        <div class="text-slate-800 font-bold mt-1 leading-snug">${escapeHTML(l.detail || '-')}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">Oleh: ${escapeHTML(l.actor || '-')}</div>
+                    </div>
                 `;
             }).join('');
         }
+        window.renderNotifCenter = renderNotifCenter;
 
-        async function approveUserAccount(id) {
-            const u = userAccounts.find(x => x.id === id);
-            if (!u) return;
-            u.status = 'Approved';
-            saveAllToStorage();
-            await syncSupabaseSilentPush();
-            renderAccountsApprovalTable();
-            showToast(`Akun ${u.name} (${u.email}) telah di-Approve & tersinkron!`, 'success');
-        }
-
-        async function rejectUserAccount(id) {
-            const u = userAccounts.find(x => x.id === id);
-            if (!u) return;
-            u.status = 'Rejected';
-            saveAllToStorage();
-            await syncSupabaseSilentPush();
-            renderAccountsApprovalTable();
-            showToast(`Akun ${u.name} ditolak.`, 'info');
-        }
-
-        // -------------------- NAVIGASI & DROPDOWN --------------------
-        const TAB_TITLES = {
-            'tab-home': 'HOME — Dashboard Bisnis',
-            'tab-cek-stok': 'CEK STOK — Stok & Lokasi Gudang',
-            'tab-input-penjualan': 'INPUT — Penjualan Marketplace & Website',
-            'tab-input-penjualan-wa': 'INPUT — Penjualan WA & Offline',
-            'tab-input-kulakan': 'INPUT — Kulakan Perusahaan',
-            'tab-input-pencairan': 'INPUT — Pencairan Dana',
-            'tab-input-retur': 'INPUT — Retur Barang',
-            'tab-input-gudang': 'INPUT — Gudang (Masuk / Keluar / Pindah)',
-            'tab-hitung-harga': 'INPUT — Perhitungan Harga',
-            'tab-update-massal': 'INPUT — Update Massal Harga',
-            'tab-data-penjualan': 'DATA — Penjualan Tersimpan',
-            'tab-data-kulakan': 'DATA — Kulakan Tersimpan',
-            'tab-data-pencairan': 'DATA — Pencairan Dana',
-            'tab-data-retur': 'DATA — Retur Barang',
-            'tab-data-harga': 'DATA — Perhitungan Harga',
-            'tab-data-price-matching': 'DATA — Price Matching',
-            'tab-data-rugi': 'DATA — Penjualan Rugi',
-            'tab-rekap-penjualan': 'REKAP — Penjualan',
-            'tab-rekap-kulakan': 'REKAP — Kulakan Perusahaan',
-            'tab-terlaris': 'REKAP — Produk Terlaris',
-            'tab-price-matching': 'PRICE MATCHING',
-            'tab-keuangan-kas': 'KEUANGAN — Buku Kas & Biaya',
-            'tab-keuangan-data': 'KEUANGAN — Data Keuangan',
-            'tab-keuangan-utang': 'KEUANGAN — Kontrol Utang Perusahaan',
-            'tab-kasbon': 'KEUANGAN — Kasbon Karyawan & Piutang Lain',
-            'tab-payroll': 'KEUANGAN — Slip Gaji & Absensi (Payroll)',
-            'tab-akuntansi-jurnal': 'AKUNTANSI — Jurnal Umum',
-            'tab-akuntansi-laporan': 'AKUNTANSI — Laba Rugi & Neraca',
-            'tab-arus-kas': 'AKUNTANSI — Arus Kas (Cash Flow)',
-            'tab-laba-transaksi': 'AKUNTANSI — Laba per Transaksi',
-            'tab-laporan-pajak': 'AKUNTANSI — Laporan Pajak (PDF/Print)',
-            'tab-aset-tetap': 'AKUNTANSI — Aset Tetap & Penyusutan',
-            'tab-tutup-buku': 'AKUNTANSI — Tutup Buku (Closing Period)',
-            'tab-akuntansi-audit': 'AKUNTANSI — Audit Rekonsiliasi',
-            'tab-pergerakan-stok': 'STOK — Pergerakan Stok (Mutasi In/Out)',
-            'tab-piutang': 'PIUTANG — Daftar Tagihan Belum Cair',
-            'tab-konsinyasi': 'STOK — Barang Titip Jual (Konsinyasi)',
-            'tab-barcode': 'STOK — Cetak Label Barcode Produk',
-            'tab-retur-supplier': 'STOK — Retur ke Supplier (Penerbit)',
-            'tab-master-barang': 'MASTER — Master Tabel Barang',
-            'tab-master-toko': 'MASTER — Daftar Nama Toko',
-            'tab-master-admin': 'MASTER — Tarif Admin Channel (%)',
-            'tab-master-perusahaan': 'MASTER — Data Perusahaan',
-            'tab-master-member': 'MASTER — Data Member',
-            'tab-devices': 'MANAJEMEN AKUN & APPROVAL',
-            'tab-backup-restore': 'BACKUP & RESTORE DATA'
-        };
-
-        function toggleSidebar(forceOpen) {
-            const sidebar = document.getElementById('app-sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            if (!sidebar) return;
-
-            if (window.innerWidth < 1024) {
-                const isOpen = !sidebar.classList.contains('-translate-x-full');
-                const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
-                sidebar.classList.toggle('-translate-x-full', !nextOpen);
-                if (backdrop) backdrop.classList.toggle('hidden', !nextOpen);
-                return;
-            }
-
-            const isCollapsed = document.body.classList.contains('sidebar-collapsed');
-            const nextCollapsed = typeof forceOpen === 'boolean' ? !forceOpen : !isCollapsed;
-            document.body.classList.toggle('sidebar-collapsed', nextCollapsed);
-        }
-
-        function toggleSidebarGroup(btn) {
-            const group = btn.closest('.sidebar-group');
-            if (!group) return;
-            group.classList.toggle('open');
-        }
-
-        function syncSidebarResponsiveState() {
-            const sidebar = document.getElementById('app-sidebar');
-            const backdrop = document.getElementById('sidebar-backdrop');
-            if (!sidebar) return;
-            if (window.innerWidth < 1024) {
-                sidebar.classList.add('-translate-x-full');
-                if (backdrop) backdrop.classList.add('hidden');
-            } else {
-                sidebar.classList.remove('-translate-x-full');
-                if (backdrop) backdrop.classList.add('hidden');
-            }
-        }
-
-        window.addEventListener('resize', syncSidebarResponsiveState);
-        document.addEventListener('keydown', (e) => {
-            if (e.altKey && (e.key === 'm' || e.key === 'M')) {
-                e.preventDefault();
-                toggleSidebar();
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('notif-dropdown-panel');
+            if (!panel || panel.classList.contains('hidden')) return;
+            if (!panel.parentElement?.contains(e.target)) {
+                panel.classList.add('hidden');
             }
         });
 
@@ -8372,10 +7744,14 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
         function updateMasterDisc(id, field, val, skipFocusLoss = false) {
             const m = masterItems.find(x => x.id === id);
             if (!m) return;
+            const oldVal = Number(m[field]) || 0;
             const num = Math.max(0, Math.min(100, Number(val) || 0));
             m[field] = num;
             if (field === 'discUmum') {
                 m.discWeb = num;
+            }
+            if (oldVal !== num) {
+                recordAuditLog('UPDATE_DISC', `Ubah ${field} ${m.sku || m.judul || '-'}: ${oldVal}% → ${num}%`);
             }
             rebuildMasterIndex();
             saveAllToStorage();
@@ -9746,6 +9122,7 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             if (document.getElementById('tab-data-price-matching')?.classList.contains('active')) renderDataPriceMatchingTable();
             if (document.getElementById('tab-master-toko')?.classList.contains('active')) renderStoreList();
             if (document.getElementById('tab-master-admin')?.classList.contains('active')) renderAdminRatesTable();
+            if (typeof renderNotifCenter === 'function') renderNotifCenter();
         }
 
         async function syncSupabaseAutoMerge(silent = true) {
@@ -9877,6 +9254,97 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
             return syncSupabaseAutoMerge(true);
         }
         window.syncSupabaseSilentPull = syncSupabaseSilentPull;
+
+        const TAB_TITLES = {
+            'tab-home': 'HOME — Dashboard Bisnis',
+            'tab-cek-stok': 'CEK STOK — Stok & Lokasi Gudang',
+            'tab-input-penjualan': 'INPUT — Penjualan MP & Website',
+            'tab-input-penjualan-wa': 'INPUT — Penjualan WA & Offline',
+            'tab-input-kulakan': 'INPUT — Kulakan Perusahaan',
+            'tab-input-pencairan': 'INPUT — Pencairan Dana',
+            'tab-input-retur': 'INPUT — Retur Barang',
+            'tab-input-gudang': 'INPUT — Gudang (Masuk/Keluar/Pindah)',
+            'tab-hitung-harga': 'INPUT — Perhitungan Harga',
+            'tab-update-massal': 'INPUT — Update Massal Harga',
+            'tab-data-penjualan': 'DATA — Data Penjualan',
+            'tab-data-kulakan': 'DATA — Data Kulakan',
+            'tab-data-pencairan': 'DATA — Data Pencairan Dana',
+            'tab-data-retur': 'DATA — Data Retur Barang',
+            'tab-data-harga': 'DATA — Data Perhitungan Harga',
+            'tab-data-price-matching': 'DATA — Data Price Matching',
+            'tab-data-rugi': 'DATA — Penjualan Rugi',
+            'tab-rekap-penjualan': 'REKAP — Rekap Penjualan',
+            'tab-rekap-kulakan': 'REKAP — Rekap Kulakan Perusahaan',
+            'tab-terlaris': 'REKAP — Produk Terlaris',
+            'tab-price-matching': 'PRICE MATCHING',
+            'tab-keuangan-kas': 'KEUANGAN — Buku Kas & Biaya',
+            'tab-keuangan-data': 'KEUANGAN — Data Keuangan',
+            'tab-keuangan-utang': 'KEUANGAN — Kontrol Utang Perusahaan',
+            'tab-kasbon': 'KEUANGAN — Kasbon & Piutang Lain',
+            'tab-payroll': 'KEUANGAN — Slip Gaji & Absensi',
+            'tab-akuntansi-jurnal': 'AKUNTANSI — Jurnal Umum',
+            'tab-akuntansi-laporan': 'AKUNTANSI — Laba Rugi & Neraca',
+            'tab-arus-kas': 'AKUNTANSI — Arus Kas (Cash Flow)',
+            'tab-laba-transaksi': 'AKUNTANSI — Laba per Transaksi',
+            'tab-laporan-pajak': 'AKUNTANSI — Laporan Pajak & PPN',
+            'tab-aset-tetap': 'AKUNTANSI — Aset Tetap & Penyusutan',
+            'tab-tutup-buku': 'AKUNTANSI — Tutup Buku (Closing)',
+            'tab-akuntansi-audit': 'AKUNTANSI — Audit Rekonsiliasi',
+            'tab-pergerakan-stok': 'STOK — Pergerakan Stok',
+            'tab-piutang': 'PIUTANG — Daftar Piutang',
+            'tab-konsinyasi': 'STOK — Titip Jual (Konsinyasi)',
+            'tab-barcode': 'STOK — Cetak Barcode Produk',
+            'tab-retur-supplier': 'STOK — Retur ke Supplier',
+            'tab-master-barang': 'MASTER — Tabel Barang',
+            'tab-master-toko': 'MASTER — Daftar Nama Toko',
+            'tab-master-admin': 'MASTER — Tarif Admin Channel (%)',
+            'tab-master-perusahaan': 'MASTER — Data Perusahaan',
+            'tab-master-member': 'MASTER — Data Member',
+            'tab-devices': 'MASTER — Manajemen Akun & Approval',
+            'tab-backup-restore': 'BACKUP & RESTORE DATA'
+        };
+
+        function toggleSidebar(forceOpen) {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isMobile = window.innerWidth < 1024;
+            if (!sidebar) return;
+
+            if (isMobile) {
+                const currentlyOpen = !sidebar.classList.contains('-translate-x-full');
+                const nextOpen = typeof forceOpen === 'boolean' ? forceOpen : !currentlyOpen;
+                sidebar.classList.toggle('-translate-x-full', !nextOpen);
+                if (backdrop) backdrop.classList.toggle('hidden', !nextOpen);
+            } else {
+                const currentlyCollapsed = document.body.classList.contains('sidebar-collapsed');
+                const nextCollapsed = typeof forceOpen === 'boolean' ? !forceOpen : !currentlyCollapsed;
+                document.body.classList.toggle('sidebar-collapsed', nextCollapsed);
+            }
+        }
+        window.toggleSidebar = toggleSidebar;
+
+        function toggleSidebarGroup(btn) {
+            const group = btn?.closest('.sidebar-group');
+            if (!group) return;
+            group.classList.toggle('open');
+        }
+        window.toggleSidebarGroup = toggleSidebarGroup;
+
+        function syncSidebarResponsiveState() {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
+            if (window.innerWidth < 1024) {
+                document.body.classList.remove('sidebar-collapsed');
+                sidebar.classList.add('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            } else {
+                sidebar.classList.remove('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            }
+        }
+        window.syncSidebarResponsiveState = syncSidebarResponsiveState;
+        window.addEventListener('resize', syncSidebarResponsiveState);
 
         function bootMustaqimERP() {
             try {
@@ -12588,6 +12056,163 @@ Mohon balas pesan ini dengan mengirimkan Kode Aktivasi di atas jika disetujui. T
                 }
             }
         });
+
+        // ==================== 8. AUTENTIKASI AKUN, LOGIN & HAK AKSES ====================
+        function computeActivationCode(email) {
+            const s = String(email || '').trim().toLowerCase();
+            let hash = 0;
+            for (let i = 0; i < s.length; i++) {
+                hash = ((hash << 5) - hash) + s.charCodeAt(i);
+                hash |= 0;
+            }
+            return 'MSTQ-' + String(Math.abs(hash) % 900000 + 100000);
+        }
+        window.computeActivationCode = computeActivationCode;
+
+        function togglePasswordVisibility(inputId, btn) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.type = el.type === 'password' ? 'text' : 'password';
+            if (btn) btn.classList.toggle('text-blue-700', el.type === 'text');
+        }
+        window.togglePasswordVisibility = togglePasswordVisibility;
+
+        function switchAuthMode(mode) {
+            ['login', 'register', 'activate'].forEach(m => {
+                const panel = document.getElementById(`auth-panel-${m}`);
+                const btn = document.getElementById(`auth-tab-btn-${m}`);
+                if (panel) panel.classList.toggle('hidden', m !== mode);
+                if (btn) {
+                    btn.className = m === mode
+                        ? 'py-2.5 rounded-xl bg-blue-900 text-white shadow transition'
+                        : 'py-2.5 rounded-xl text-slate-600 hover:text-slate-900 transition';
+                }
+            });
+        }
+        window.switchAuthMode = switchAuthMode;
+
+        function canUserAccessTab(tabId) {
+            if (!currentLoggedInUser || currentLoggedInUser.role === 'owner') return true;
+            const allowed = Array.isArray(currentLoggedInUser.allowedTabs)
+                ? currentLoggedInUser.allowedTabs
+                : (ROLE_DEFAULT_PERMISSIONS[currentLoggedInUser.role] || ROLE_DEFAULT_PERMISSIONS.cashier);
+            return allowed.includes(tabId);
+        }
+        window.canUserAccessTab = canUserAccessTab;
+
+        function applySidebarPermissions() {
+            document.querySelectorAll('.nav-btn[data-nav]').forEach(btn => {
+                const tabId = btn.dataset.nav;
+                btn.classList.toggle('hidden', !canUserAccessTab(tabId));
+            });
+            const headerUser = document.getElementById('header-active-user');
+            if (headerUser) headerUser.textContent = currentLoggedInUser?.name || 'Owner';
+        }
+        window.applySidebarPermissions = applySidebarPermissions;
+
+        function updatePendingAccountsBadge() {
+            const badge = document.getElementById('header-pending-badge');
+            if (!badge) return;
+            const pending = (userAccounts || []).filter(u => u.status === 'Pending').length;
+            badge.textContent = String(pending);
+            badge.classList.toggle('hidden', pending <= 0);
+        }
+        window.updatePendingAccountsBadge = updatePendingAccountsBadge;
+
+        function renderAccountsApprovalTable() {
+            const tbody = document.getElementById('accounts-approval-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = (userAccounts || []).map((acc, i) => {
+                const isOwner = String(acc.email || '').toLowerCase() === OWNER_EMAIL.toLowerCase();
+                const approved = acc.status === 'Approved';
+                return `
+                    <tr class="hover:bg-blue-50/40">
+                        <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
+                        <td class="px-4 py-2.5 font-extrabold text-slate-900">${escapeHTML(acc.name || '-')}</td>
+                        <td class="px-4 py-2.5 font-bold text-blue-700">${escapeHTML(acc.email || '-')}</td>
+                        <td class="px-4 py-2.5 font-semibold">${escapeHTML(acc.wa || '-')}</td>
+                        <td class="px-4 py-2.5 font-semibold">${escapeHTML(acc.registeredAt || '-')}</td>
+                        <td class="px-4 py-2.5 font-mono font-black text-indigo-700">${escapeHTML(acc.activationCode || computeActivationCode(acc.email))}</td>
+                        <td class="px-4 py-2.5 text-center font-bold">${isOwner ? 'Owner' : escapeHTML(acc.role || 'cashier')}</td>
+                        <td class="px-4 py-2.5 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${approved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${approved ? 'Approved (Aktif)' : 'Pending'}</span></td>
+                        <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                            ${isOwner ? '<span class="text-xs text-slate-400 font-bold">Akun Owner Utama</span>' : `
+                                ${!approved ? `<button type="button" onclick="approveAccount('${escapeHTML(acc.email)}')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold text-[10px]">Approve</button>` : ''}
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400 font-bold">Belum ada akun terdaftar.</td></tr>';
+        }
+        window.renderAccountsApprovalTable = renderAccountsApprovalTable;
+
+        function approveAccount(email) {
+            const acc = (userAccounts || []).find(u => String(u.email || '').toLowerCase() === String(email || '').toLowerCase());
+            if (!acc) return;
+            acc.status = 'Approved';
+            saveAllToStorage();
+            renderAccountsApprovalTable();
+            updatePendingAccountsBadge();
+            showToast(`Akun ${acc.email} berhasil di-approve!`, 'success');
+        }
+        window.approveAccount = approveAccount;
+
+        function submitAccountLogin() {
+            ensureDefaultOwnerAccount();
+            const email = String(document.getElementById('login-email-input')?.value || '').trim().toLowerCase();
+            const password = String(document.getElementById('login-password-input')?.value || '').trim();
+            if (!email || !password) {
+                showToast('Masukkan email dan password terlebih dahulu.', 'warning');
+                return;
+            }
+            const acc = (userAccounts || []).find(u => String(u.email || '').toLowerCase() === email);
+            if (!acc) {
+                showToast('Email belum terdaftar. Silakan daftar akun baru.', 'error');
+                return;
+            }
+            if (String(acc.password || '') !== password) {
+                showToast('Password yang Anda masukkan salah.', 'error');
+                return;
+            }
+            if (acc.status !== 'Approved' && email !== OWNER_EMAIL.toLowerCase()) {
+                showToast('Akun Anda masih menunggu approval Owner.', 'warning');
+                return;
+            }
+            currentLoggedInUser = acc;
+            try { localStorage.setItem('mustaqim_logged_in_email', acc.email); } catch (e) {}
+            document.getElementById('device-gate-overlay')?.classList.add('hidden');
+            recordAuditLog('LOGIN', `Login berhasil: ${acc.email}`);
+            saveAllToStorage();
+            applySidebarPermissions();
+            updateTopbarUserAndDate();
+            renderAccountsApprovalTable();
+            showToast(`Selamat datang, ${acc.name || acc.email}!`, 'success');
+        }
+        window.submitAccountLogin = submitAccountLogin;
+
+        function initAccountGate() {
+            ensureDefaultOwnerAccount();
+            const savedEmail = (() => {
+                try { return String(localStorage.getItem('mustaqim_logged_in_email') || '').trim().toLowerCase(); } catch (e) { return ''; }
+            })();
+            const overlay = document.getElementById('device-gate-overlay');
+            if (savedEmail) {
+                const acc = (userAccounts || []).find(u => String(u.email || '').toLowerCase() === savedEmail && (u.status === 'Approved' || savedEmail === OWNER_EMAIL.toLowerCase()));
+                if (acc) {
+                    currentLoggedInUser = acc;
+                    overlay?.classList.add('hidden');
+                    return;
+                }
+            }
+            overlay?.classList.remove('hidden');
+        }
+        window.initAccountGate = initAccountGate;
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => bootMustaqimERP());
+        } else {
+            bootMustaqimERP();
+        }
     </script>
 </body>
 </html>

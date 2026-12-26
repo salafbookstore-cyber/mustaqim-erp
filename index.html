@@ -11162,24 +11162,51 @@
         function refreshEmployeeDatalist() {
             const dl = document.getElementById('abs-live-nama-list');
             if (!dl) return;
-            dl.innerHTML = (employeeMasters || [])
+            const liveEmployees = (employeeMasters || []).filter(e =>
+                String(e.jabatan || '').toLowerCase().includes('marketing live')
+            );
+            dl.innerHTML = liveEmployees
                 .map(e => `<option value="${escapeHTML(e.nama || '')}">${escapeHTML(e.jabatan || '')}</option>`)
                 .join('');
         }
         window.refreshEmployeeDatalist = refreshEmployeeDatalist;
+
+        function isCurrentUserMarketingLive() {
+            if (!currentLoggedInUser) return false;
+            if (currentLoggedInUser.role === 'owner') return true;
+            const loginEmail = String(currentLoggedInUser.email || '').trim().toLowerCase();
+            const matched = (employeeMasters || []).find(e => loginEmail && String(e.email || '').trim().toLowerCase() === loginEmail);
+            return Boolean(matched && String(matched.jabatan || '').toLowerCase().includes('marketing live'));
+        }
+        window.isCurrentUserMarketingLive = isCurrentUserMarketingLive;
 
         function syncAbsensiLiveUserFromLogin() {
             refreshEmployeeDatalist();
             const namaEl = document.getElementById('abs-live-nama');
             const jabEl = document.getElementById('abs-live-jabatan');
             if (!namaEl) return;
+            const isOwner = !currentLoggedInUser || currentLoggedInUser.role === 'owner';
             const loginEmail = String(currentLoggedInUser?.email || '').trim().toLowerCase();
             const matched = (employeeMasters || []).find(e => loginEmail && String(e.email || '').trim().toLowerCase() === loginEmail);
-            if (matched) {
+            const liveEmployees = (employeeMasters || []).filter(e =>
+                String(e.jabatan || '').toLowerCase().includes('marketing live')
+            );
+
+            if (!isOwner && matched && String(matched.jabatan || '').toLowerCase().includes('marketing live')) {
                 namaEl.value = matched.nama || '';
-                if (jabEl) jabEl.value = matched.jabatan || 'Marketing Live';
-            } else if (!namaEl.value.trim()) {
-                namaEl.value = currentLoggedInUser?.name || (employeeMasters[0]?.nama || '');
+                namaEl.readOnly = true;
+                if (jabEl) {
+                    jabEl.value = matched.jabatan || 'Marketing Live';
+                    jabEl.readOnly = true;
+                }
+            } else {
+                namaEl.readOnly = false;
+                if (jabEl) jabEl.readOnly = false;
+                const currentInLive = liveEmployees.some(e => String(e.nama || '').toLowerCase() === String(namaEl.value || '').toLowerCase());
+                if (!currentInLive && liveEmployees.length > 0) {
+                    namaEl.value = liveEmployees[0].nama || '';
+                    if (jabEl) jabEl.value = liveEmployees[0].jabatan || 'Marketing Live';
+                }
             }
         }
         window.syncAbsensiLiveUserFromLogin = syncAbsensiLiveUserFromLogin;
@@ -12686,6 +12713,7 @@
 
         function canUserAccessTab(tabId) {
             if (!currentLoggedInUser || currentLoggedInUser.role === 'owner') return true;
+            if (tabId === 'tab-absensi-live' && !isCurrentUserMarketingLive()) return false;
             const allowed = Array.isArray(currentLoggedInUser.allowedTabs)
                 ? currentLoggedInUser.allowedTabs
                 : (ROLE_DEFAULT_PERMISSIONS[currentLoggedInUser.role] || ROLE_DEFAULT_PERMISSIONS.cashier);

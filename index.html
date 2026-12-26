@@ -2326,14 +2326,17 @@
                         </div>
                     </div>
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50/70 p-4 rounded-2xl border border-blue-200 items-end">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-blue-50/70 p-4 rounded-2xl border border-blue-200 items-end">
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Pilih Bulan &amp; Tahun</label>
-                                <input type="month" id="rekap-abs-bulan" onchange="renderRekapAbsensiTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                <input type="month" id="rekap-abs-bulan" onchange="window._rekapAbsShowAll=false; renderRekapAbsensiTable();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
                             </div>
-                            <div>
+                            <div class="sm:col-span-2">
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Cari Nama / Jabatan</label>
-                                <input type="text" id="rekap-abs-search" oninput="renderRekapAbsensiTable()" placeholder="Ketik nama atau jabatan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                <div class="flex gap-2">
+                                    <input type="text" id="rekap-abs-search" oninput="renderRekapAbsensiTable()" placeholder="Ketik nama atau jabatan..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                    <button type="button" onclick="showAllRekapAbsensi()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow transition whitespace-nowrap">👥 Tampilkan Semua</button>
+                                </div>
                             </div>
                             <button type="button" onclick="renderRekapAbsensiTable()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-black shadow transition">🔄 Muat Ulang Rekap</button>
                         </div>
@@ -13395,11 +13398,22 @@
         window.exportAbsensiMedsosExcel = exportAbsensiMedsosExcel;
 
         // ==================== REKAP ABSENSI KEHADIRAN KARYAWAN (SEMUA DIVISI) ====================
-        function getRekapAbsensiRows(bulanVal) {
+        function showAllRekapAbsensi() {
+            window._rekapAbsShowAll = true;
+            const sEl = document.getElementById('rekap-abs-search');
+            if (sEl) sEl.value = '';
+            renderRekapAbsensiTable();
+            showToast('Menampilkan semua data absensi dari seluruh bulan & karyawan.', 'info');
+        }
+        window.showAllRekapAbsensi = showAllRekapAbsensi;
+
+        function getRekapAbsensiRows(bulanVal, showAll = false) {
             const targetBulan = bulanVal || document.getElementById('rekap-abs-bulan')?.value || todayISO().slice(0, 7);
-            const [yr, mo] = targetBulan.split('-').map(Number);
             const bulanNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            const bulanLabel = `${bulanNames[(mo || 1) - 1] || ''} ${yr || ''}`.trim();
+            const formatBulanLabel = (blnStr) => {
+                const [yr, mo] = String(blnStr || '').split('-').map(Number);
+                return `${bulanNames[(mo || 1) - 1] || ''} ${yr || ''}`.trim() || blnStr;
+            };
 
             const sources = [
                 { key: 'live', label: 'Marketing Live', store: getAbsensiLiveStore(), isLive: true },
@@ -13425,14 +13439,17 @@
                     if (sepIdx < 0) return;
                     const bln = compositeKey.slice(0, sepIdx);
                     const namaLower = compositeKey.slice(sepIdx + 1).trim().toLowerCase();
-                    if (bln !== targetBulan || !namaLower) return;
+                    if (!namaLower) return;
+                    if (!showAll && bln !== targetBulan) return;
 
+                    const mapKey = showAll ? `${bln}|${namaLower}` : namaLower;
                     const info = getEmpInfo(namaLower, src.label);
-                    if (!map.has(namaLower)) {
-                        map.set(namaLower, {
+                    if (!map.has(mapKey)) {
+                        map.set(mapKey, {
                             nama: info.nama,
                             jabatan: info.jabatan,
-                            bulan: bulanLabel,
+                            bulan: formatBulanLabel(bln),
+                            bulanRaw: bln,
                             hadir: 0, pPagi: 0, pMalam: 0, lembur: 0,
                             sakit: 0, izin: 0, alpa: 0, lain: 0,
                             pendKerja: 0, pendLembur: 0, pendTotal: 0,
@@ -13440,7 +13457,7 @@
                             isLive: src.isLive
                         });
                     }
-                    const rec = map.get(namaLower);
+                    const rec = map.get(mapKey);
                     if (src.isLive) rec.isLive = true;
 
                     Object.values(dayObj || {}).forEach(r => {
@@ -13468,7 +13485,10 @@
                 });
             });
 
-            return Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+            return Array.from(map.values()).sort((a, b) => {
+                if (showAll && a.bulanRaw !== b.bulanRaw) return String(b.bulanRaw).localeCompare(String(a.bulanRaw));
+                return a.nama.localeCompare(b.nama);
+            });
         }
 
         function renderRekapAbsensiTable() {
@@ -13478,8 +13498,9 @@
             const kpiBox = document.getElementById('rekap-abs-kpi-box');
             if (!tbody) return;
 
+            const showAll = Boolean(window._rekapAbsShowAll);
             const q = (document.getElementById('rekap-abs-search')?.value || '').toLowerCase().trim();
-            const rows = getRekapAbsensiRows(bEl?.value).filter(r =>
+            const rows = getRekapAbsensiRows(bEl?.value, showAll).filter(r =>
                 !q || r.nama.toLowerCase().includes(q) || r.jabatan.toLowerCase().includes(q)
             );
 

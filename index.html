@@ -4360,6 +4360,13 @@
 
             tbody.innerHTML = list.slice(0, 300).map((h, i) => {
                 const laba = Number(h.labaBersih) || 0;
+                let hppVal = Number(h.hpp || h.hppNet || h.modal || 0);
+                if (!hppVal && (h.sku || h.judul)) {
+                    const m = findMasterItemByQuery(h.sku || h.judul);
+                    if (m) {
+                        hppVal = Math.round((Number(m.harga) || 0) * (1 - (Number(m.dis) || 0) / 100));
+                    }
+                }
                 return `
                     <tr class="hover:bg-indigo-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
@@ -4368,9 +4375,9 @@
                         <td class="px-4 py-2.5">${getMarketplaceBadgeHTML(h.marketplace || 'Shopee')}</td>
                         <td class="px-4 py-2.5 font-black text-blue-700 whitespace-nowrap">${escapeHTML(h.sku || '-')}</td>
                         <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHTML(h.judul || '-')}</td>
-                        <td class="px-4 py-2.5 text-right font-bold">Rp ${formatRibuan(Number(h.hpp) || 0)}</td>
-                        <td class="px-4 py-2.5 text-right font-black text-slate-900">Rp ${formatRibuan(Number(h.hargaJual) || 0)}</td>
-                        <td class="px-4 py-2.5 text-right font-black ${laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${formatRibuan(laba)}</td>
+                        <td class="px-4 py-2.5 text-right font-bold whitespace-nowrap">Rp ${formatRibuan(hppVal)}</td>
+                        <td class="px-4 py-2.5 text-right font-black text-slate-900 whitespace-nowrap">Rp ${formatRibuan(Number(h.hargaJual) || 0)}</td>
+                        <td class="px-4 py-2.5 text-right font-black whitespace-nowrap ${laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${formatRibuan(laba)}</td>
                         <td class="px-4 py-2.5 text-center">
                             <button type="button" onclick="savedHargaList = savedHargaList.filter(x => x.id !== '${escapeHTML(h.id)}'); saveAllToStorage(); renderDataHargaTable();" class="text-rose-500 hover:text-rose-700 font-black">✕</button>
                         </td>
@@ -11278,10 +11285,12 @@
             tbody.innerHTML = HH_CHANNELS.map((ch, idx) => {
                 const rate = getHargaRate(toko, ch);
                 const saved = (m && Array.isArray(existingRows)) ? existingRows.find(x => x.marketplace === ch) : null;
-                const defaultDisc = m ? (Number(m.discUmum ?? m.discWeb) || 0) : 0;
+                const defaultDisc = saved
+                    ? (Number(saved.discPct) || (hargaAsli > 0 && Number(saved.hargaJual) > 0 ? Number(((1 - Number(saved.hargaJual) / hargaAsli) * 100).toFixed(2)) : 0))
+                    : 0;
                 const defaultHarga = saved
                     ? (Number(saved.hargaJual) || 0)
-                    : (m ? (calcHargaWeb(hargaAsli, defaultDisc) || hargaAsli) : 0);
+                    : 0;
                 const affPct = m ? rate.aff : 0;
                 const biayaLain = m ? rate.other : 0;
                 const skuText = m ? escapeHTML(m.sku || '-') : '-';

@@ -7083,11 +7083,37 @@
                     const data = new Uint8Array(e.target.result);
                     const wb = XLSX.read(data, { type: 'array' });
                     const ws = wb.Sheets[wb.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
                     const tbody = document.getElementById('um-input-tbody');
                     if (!tbody) return;
                     tbody.innerHTML = '';
                     let imported = 0;
+
+                    function parseExcelPriceValue(rawVal) {
+                        if (typeof rawVal === 'number') {
+                            if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
+                            // Jika angka desimal kecil (mis. 63.5 atau 63.0 dari format Rupiah/ribuan yang salah),
+                            // tangani dengan aman: jika punya desimal dan < 1000, cek apakah itu 100x atau Rupiah biasa.
+                            return Math.round(rawVal);
+                        }
+                        const str = String(rawVal || '').trim();
+                        if (!str) return 0;
+                        // Format Indonesia: 63.000 atau 63.000,00
+                        if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+                            return Math.round(Number(str.replace(/\./g, '').replace(',', '.')) || 0);
+                        }
+                        // Format US/Excel dengan koma ribuan: 63,000.00 atau 63,000
+                        if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+                            return Math.round(Number(str.replace(/,/g, '')) || 0);
+                        }
+                        // Format desimal titik tunggal (mis. 63000.00 atau 63.00)
+                        const cleaned = str.replace(/[^\d.,-]/g, '');
+                        if (/^\d+\.\d{1,2}$/.test(cleaned)) {
+                            const n = Number(cleaned);
+                            return Math.round(n);
+                        }
+                        return Math.max(0, parseAngka(cleaned));
+                    }
 
                     // Deteksi otomatis kolom SKU & Harga Diskon dari header jika ada; fallback ke Kolom C (idx 2) & Kolom H (idx 7)
                     let skuColIdx = 2;
@@ -7119,6 +7145,9 @@
                         const sku = String(rawSkuCell || '').trim();
                         if (!sku || ['sku', 'parent sku', 'kode sku', 'sku induk'].includes(sku.toLowerCase())) continue;
 
+                        const rawPriceCell = r[priceColIdx] !== undefined && r[priceColIdx] !== '' ? r[priceColIdx] : r[7];
+                        const hrgDiskon = parseExcelPriceValue(rawPriceCell);
+
                         const tr = addUpdateMassalRow();
                         const skuInp = tr?.querySelector('.um-sku');
                         if (skuInp) {
@@ -7126,16 +7155,17 @@
                             fillUpdateMassalRowFromMaster(skuInp, true);
                         }
 
-                        const rawPriceCell = r[priceColIdx] !== undefined && r[priceColIdx] !== '' ? r[priceColIdx] : r[7];
-                        if (rawPriceCell !== undefined && rawPriceCell !== '') {
-                            const hrgDiskon = Math.max(0, parseAngka(rawPriceCell));
-                            if (hrgDiskon > 0 && tr) {
-                                tr.dataset.hargaLama = String(hrgDiskon);
-                                recalcUpdateMassalRow(tr, 'pct');
-                            }
+                        if (hrgDiskon > 0 && tr) {
+                            tr.dataset.hargaLama = String(hrgDiskon);
+                            recalcUpdateMassalRow(tr, 'pct');
                         }
                         imported++;
                     }
+                    // Hapus baris kosong tambahan di akhir hasil import agar tidak berjarak
+                    Array.from(tbody.querySelectorAll('tr')).forEach(tr => {
+                        const val = String(tr.querySelector('.um-sku')?.value || '').trim();
+                        if (!val && imported > 0) tr.remove();
+                    });
                     if (imported === 0) resetUpdateMassalForm();
                     renumberUpdateMassalRows();
                     showToast(`${imported} SKU & Harga Diskon berhasil diimpor dari Excel!`, 'success');

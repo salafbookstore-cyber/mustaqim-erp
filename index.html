@@ -12651,6 +12651,7 @@
                 const t = e.target;
                 if (!t || t.tagName !== 'INPUT') return;
                 const isSkuField =
+                    t.id === 'cek-stok-search' ||
                     t.id === 'penj-search-sku' ||
                     t.id === 'harga-search-input' ||
                     t.id === 'opname-sku-input' ||

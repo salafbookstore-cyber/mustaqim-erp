@@ -12625,6 +12625,7 @@
             if (!popup) return;
             let activeInput = null;
             let highlightedIndex = -1;
+            let isSelectingFromPopup = false;
 
             function hidePopup() {
                 popup.classList.add('hidden');
@@ -12661,10 +12662,12 @@
                 if (!btn || !activeInput) return;
                 const sku = btn.dataset.sku || '';
                 const inp = activeInput;
+                isSelectingFromPopup = true;
                 inp.value = sku;
                 hidePopup();
                 inp.dispatchEvent(new Event('input', { bubbles: true }));
                 inp.dispatchEvent(new Event('change', { bubbles: true }));
+                setTimeout(() => { isSelectingFromPopup = false; }, 100);
 
                 // Pindahkan kursor otomatis ke input SKU baris tepat di bawahnya
                 setTimeout(() => {
@@ -12768,6 +12771,7 @@
             }, true);
 
             document.addEventListener('input', (e) => {
+                if (isSelectingFromPopup) return;
                 const t = e.target;
                 if (!t || t.tagName !== 'INPUT') return;
                 const isSkuField =

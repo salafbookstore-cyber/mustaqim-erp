@@ -12649,8 +12649,36 @@
 
             document.addEventListener('input', (e) => {
                 const t = e.target;
-                if (t && t.id === 'penj-search-sku') {
+                if (!t || t.tagName !== 'INPUT') return;
+                const isSkuField =
+                    t.id === 'penj-search-sku' ||
+                    t.id === 'harga-search-input' ||
+                    t.id === 'opname-sku-input' ||
+                    t.id === 'kon-sku' ||
+                    t.id === 'bc-sku-input' ||
+                    t.id === 'rs-sku' ||
+                    t.classList.contains('penj-sku') ||
+                    t.classList.contains('wa-sku') ||
+                    t.classList.contains('kul-sku') ||
+                    t.classList.contains('retur-sku') ||
+                    t.classList.contains('gud-sku') ||
+                    t.classList.contains('um-sku');
+
+                if (isSkuField) {
+                    if (t.hasAttribute('list')) {
+                        t.removeAttribute('list');
+                        t.setAttribute('autocomplete', 'off');
+                    }
                     renderPopup(t);
+                }
+            });
+
+            document.addEventListener('focusin', (e) => {
+                const t = e.target;
+                if (!t || t.tagName !== 'INPUT') return;
+                if (t.getAttribute('list') === 'master-datalist') {
+                    t.removeAttribute('list');
+                    t.setAttribute('autocomplete', 'off');
                 }
             });
 
@@ -12660,6 +12688,7 @@
                 e.preventDefault();
                 const sku = btn.dataset.sku || '';
                 activeInput.value = sku;
+                activeInput.dispatchEvent(new Event('input', { bubbles: true }));
                 activeInput.dispatchEvent(new Event('change', { bubbles: true }));
                 hidePopup();
             });

@@ -7088,27 +7088,57 @@
                     if (!tbody) return;
                     tbody.innerHTML = '';
                     let imported = 0;
-                    rows.forEach((r) => {
-                        const sku = String(r?.[0] || '').trim();
-                        if (!sku || sku.toLowerCase() === 'sku') return;
+
+                    // Deteksi otomatis kolom SKU & Harga Diskon dari header jika ada; fallback ke Kolom C (idx 2) & Kolom H (idx 7)
+                    let skuColIdx = 2;
+                    let priceColIdx = 7;
+                    let startRowIdx = 0;
+                    const headerScanLimit = Math.min(rows.length, 6);
+                    for (let rIdx = 0; rIdx < headerScanLimit; rIdx++) {
+                        const row = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
+                        const lowerRow = row.map(c => String(c || '').trim().toLowerCase());
+                        const foundSku = lowerRow.findIndex(c => c === 'sku' || c.includes('parent sku') || c.includes('kode sku') || c.includes('sku induk'));
+                        const foundPrice = lowerRow.findIndex(c =>
+                            c.includes('harga diskon') ||
+                            c.includes('harga promo') ||
+                            c.includes('discount price') ||
+                            c.includes('campaign price') ||
+                            c.includes('harga saat ini')
+                        );
+                        if (foundSku !== -1 || foundPrice !== -1) {
+                            if (foundSku !== -1) skuColIdx = foundSku;
+                            if (foundPrice !== -1) priceColIdx = foundPrice;
+                            startRowIdx = rIdx + 1;
+                            break;
+                        }
+                    }
+
+                    for (let rIdx = startRowIdx; rIdx < rows.length; rIdx++) {
+                        const r = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
+                        const rawSkuCell = r[skuColIdx] !== undefined && r[skuColIdx] !== '' ? r[skuColIdx] : r[2];
+                        const sku = String(rawSkuCell || '').trim();
+                        if (!sku || ['sku', 'parent sku', 'kode sku', 'sku induk'].includes(sku.toLowerCase())) continue;
+
                         const tr = addUpdateMassalRow();
                         const skuInp = tr?.querySelector('.um-sku');
                         if (skuInp) {
                             skuInp.value = sku;
                             fillUpdateMassalRowFromMaster(skuInp, true);
                         }
-                        if (r?.[1] !== undefined && r[1] !== '') {
-                            const hrgLama = Math.max(0, parseAngka(r[1]));
-                            if (hrgLama > 0) {
-                                tr.dataset.hargaLama = String(hrgLama);
+
+                        const rawPriceCell = r[priceColIdx] !== undefined && r[priceColIdx] !== '' ? r[priceColIdx] : r[7];
+                        if (rawPriceCell !== undefined && rawPriceCell !== '') {
+                            const hrgDiskon = Math.max(0, parseAngka(rawPriceCell));
+                            if (hrgDiskon > 0 && tr) {
+                                tr.dataset.hargaLama = String(hrgDiskon);
                                 recalcUpdateMassalRow(tr, 'pct');
                             }
                         }
                         imported++;
-                    });
+                    }
                     if (imported === 0) resetUpdateMassalForm();
                     renumberUpdateMassalRows();
-                    showToast(`${imported} SKU berhasil diimpor dari Excel!`, 'success');
+                    showToast(`${imported} SKU & Harga Diskon berhasil diimpor dari Excel!`, 'success');
                 } catch (err) {
                     showToast('Gagal membaca file Excel.', 'error');
                 } finally {

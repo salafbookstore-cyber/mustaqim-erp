@@ -12665,6 +12665,38 @@
                 hidePopup();
                 inp.dispatchEvent(new Event('input', { bubbles: true }));
                 inp.dispatchEvent(new Event('change', { bubbles: true }));
+
+                // Pindahkan kursor otomatis ke input SKU baris tepat di bawahnya
+                setTimeout(() => {
+                    const rowClass = ['penj-sku', 'wa-sku', 'kul-sku', 'retur-sku', 'gud-sku', 'um-sku']
+                        .find(cls => inp.classList.contains(cls));
+                    if (rowClass) {
+                        const curTr = inp.closest('tr');
+                        let nextTr = curTr?.nextElementSibling;
+                        let nextInp = nextTr?.querySelector(`.${rowClass}`);
+                        if (nextInp) {
+                            nextInp.focus();
+                            if (typeof nextInp.select === 'function') nextInp.select();
+                        }
+                    } else if (inp.id === 'penj-search-sku') {
+                        // Jika dari kotak cari cepat Penjualan MP, isi ke baris kosong pertama & pindah ke baris berikutnya
+                        const rows = Array.from(document.querySelectorAll('#penj-input-tbody tr'));
+                        const emptyTr = rows.find(r => !String(r.querySelector('.penj-sku')?.value || '').trim());
+                        const emptySkuInp = emptyTr?.querySelector('.penj-sku');
+                        if (emptySkuInp) {
+                            emptySkuInp.value = sku;
+                            if (typeof fillPenjualanRowFromMaster === 'function') {
+                                fillPenjualanRowFromMaster(emptySkuInp, true);
+                            }
+                            inp.value = '';
+                            const nextTr = emptyTr.nextElementSibling;
+                            const nextSkuInp = nextTr?.querySelector('.penj-sku');
+                            if (nextSkuInp) {
+                                nextSkuInp.focus();
+                            }
+                        }
+                    }
+                }, 40);
             }
 
             function positionPopup(inp) {

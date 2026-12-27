@@ -11144,7 +11144,12 @@
         }
 
         function onHargaTokoChange() {
-            renderHitungHargaRows(Boolean(selectedHargaItem));
+            const sku = selectedHargaItem?.sku || document.getElementById('harga-search-input')?.value || '';
+            if (sku) {
+                selectHargaMasterItem(sku);
+            } else {
+                renderHitungHargaRows(false, []);
+            }
         }
         window.onHargaTokoChange = onHargaTokoChange;
 

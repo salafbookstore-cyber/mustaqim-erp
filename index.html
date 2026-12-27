@@ -5746,6 +5746,7 @@
                 if (judulEl) judulEl.textContent = '-';
                 if (hargaAsliEl) hargaAsliEl.textContent = '0';
                 if (discEl) discEl.textContent = '0%';
+                if (hargaInp && !hargaInp.dataset.manual) hargaInp.value = '0';
                 recalcPenjualanTotals();
                 return;
             }
@@ -5761,15 +5762,19 @@
             const hargaAsli = Number(m.harga) || 0;
             const disBeli = Number(m.dis) || 0;
             const hppUnit = Math.round(hargaAsli * (1 - disBeli / 100));
+            const toko = document.getElementById('penj-toko')?.value || stores[0] || 'Toko Buku Salaf';
             const mp = document.getElementById('penj-marketplace')?.value || 'Website';
 
-            let discPct = 0;
-            if (mp === 'Website' || mp === 'Umum') discPct = Number(m.discUmum ?? m.discWeb) || 0;
-            else if (mp === 'Reseller') discPct = Number(m.discReseller) || 0;
-            else if (mp === 'Agen') discPct = Number(m.discAgen) || 0;
-            else if (mp === 'Distributor') discPct = Number(m.discDistributor) || 0;
+            const savedHarga = (savedHargaList || []).find(x =>
+                String(x?.sku || '').trim().toUpperCase() === String(m.sku || '').trim().toUpperCase() &&
+                String(x?.toko || '').trim() === String(toko || '').trim() &&
+                String(x?.marketplace || '').trim() === String(mp || '').trim()
+            );
 
-            const hargaJual = Math.round(hargaAsli * (1 - discPct / 100));
+            const hargaJual = savedHarga ? Math.max(0, Number(savedHarga.hargaJual) || 0) : 0;
+            const discPct = (savedHarga && hargaAsli > 0 && hargaJual > 0)
+                ? Math.max(0, Math.round((1 - hargaJual / hargaAsli) * 100))
+                : 0;
 
             tr.dataset.hppUnit = String(hppUnit);
             if (pnbEl) pnbEl.textContent = m.penerbit || '-';
@@ -5794,12 +5799,18 @@
         }
 
         function recalcPenjualanTotals() {
+            const toko = document.getElementById('penj-toko')?.value || stores[0] || 'Toko Buku Salaf';
+            const mp = document.getElementById('penj-marketplace')?.value || 'Website';
+
             document.querySelectorAll('#penj-input-tbody tr').forEach(tr => {
                 const qty = Math.max(0, Number(tr.querySelector('.penj-qty')?.value) || 0);
                 const harga = Math.max(0, parseAngka(tr.querySelector('.penj-harga')?.value));
                 const hppUnit = Math.max(0, Number(tr.dataset.hppUnit) || 0);
                 const subtotal = qty * harga;
-                const laba = subtotal - (qty * hppUnit);
+                const feeBreakdown = typeof calcUpdateMassalFeeBreakdown === 'function'
+                    ? calcUpdateMassalFeeBreakdown(subtotal, toko, mp)
+                    : { totalFee: 0 };
+                const laba = subtotal - (qty * hppUnit) - (Number(feeBreakdown.totalFee) || 0);
 
                 const subEl = tr.querySelector('.penj-subtotal');
                 const labaEl = tr.querySelector('.penj-laba');

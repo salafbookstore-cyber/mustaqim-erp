@@ -12962,6 +12962,20 @@
                 popup.classList.remove('hidden');
             }
 
+            popup.addEventListener('mousedown', (e) => {
+                const btn = e.target.closest('button[data-sku]');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                selectSkuButton(btn);
+            });
+
+            document.addEventListener('mousedown', (e) => {
+                if (popup.classList.contains('hidden')) return;
+                if (popup.contains(e.target) || e.target === activeInput) return;
+                hidePopup();
+            });
+
             document.addEventListener('keydown', (e) => {
                 if (!activeInput || popup.classList.contains('hidden')) return;
                 const buttons = getPopupButtons();

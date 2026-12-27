@@ -7168,10 +7168,10 @@
                 const sku = String(tr.querySelector('.um-sku')?.value || '').trim().toUpperCase();
                 if (!sku) return;
                 const hargaBaru = parseAngka(tr.querySelector('.um-harga-baru')?.value);
-                lines.push(`${sku}\t${hargaBaru}`);
+                lines.push(String(hargaBaru));
             });
             if (!lines.length) {
-                showToast('Tidak ada SKU untuk disalin.', 'warning');
+                showToast('Tidak ada harga baru untuk disalin.', 'warning');
                 return;
             }
             try {
@@ -7181,9 +7181,9 @@
                 ta.select();
                 document.execCommand('copy');
                 document.body.removeChild(ta);
-                showToast(`${lines.length} harga terbaru berhasil disalin!`, 'success');
+                showToast(`${lines.length} harga baru berhasil disalin!`, 'success');
             } catch (e) {
-                showToast('Gagal menyalin harga terbaru.', 'error');
+                showToast('Gagal menyalin harga baru.', 'error');
             }
         }
         window.copyUpdateMassalHargaTerbaru = copyUpdateMassalHargaTerbaru;

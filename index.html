@@ -11410,8 +11410,8 @@
                 const defaultHarga = saved
                     ? (Number(saved.hargaJual) || 0)
                     : 0;
-                const affPct = m ? rate.aff : 0;
-                const biayaLain = m ? rate.other : 0;
+                const affPct = saved ? (Number(saved.affPct) || 0) : 0;
+                const biayaLain = saved ? (Number(saved.biayaLain) || 0) : 0;
                 const skuText = m ? escapeHTML(m.sku || '-') : '-';
                 const penerbitText = m ? escapeHTML(m.penerbit || '-') : '-';
                 const judulText = m ? escapeHTML(m.judul || '-') : '-';

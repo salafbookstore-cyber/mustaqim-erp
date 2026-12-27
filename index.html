@@ -169,6 +169,7 @@
         #tab-input-kulakan table thead th,
         #tab-input-pencairan table thead th,
         #tab-input-retur table thead th,
+        #tab-input-gudang table thead th,
         #tab-hitung-harga table thead th {
             background-color: #0f214d;
             color: #ffffff;
@@ -328,6 +329,7 @@
         body.dark-mode #tab-input-kulakan table thead th,
         body.dark-mode #tab-input-pencairan table thead th,
         body.dark-mode #tab-input-retur table thead th,
+        body.dark-mode #tab-input-gudang table thead th,
         body.dark-mode #tab-hitung-harga table thead th {
             background-color: #0f214d !important;
             color: #ffffff !important;
@@ -1566,27 +1568,31 @@
             <!-- ==================== TAB: INPUT UPDATE MASSAL ==================== -->
             <section id="tab-update-massal" class="tab-panel space-y-4">
                 <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="bg-gradient-to-r from-slate-950 via-[#0f214d] to-amber-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="bg-gradient-to-r from-[#5c2d0c] via-[#7c3a0f] to-[#0b1736] text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">⚡ INPUT UPDATE MASSAL HARGA</h2>
-                            <p class="text-xs text-amber-200">Simulasi kenaikan persentase harga jual &amp; proyeksi laba bersih per channel marketplace</p>
+                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide flex items-center gap-2">
+                                <span>⚡</span><span>INPUT UPDATE MASSAL HARGA</span>
+                            </h2>
+                            <p class="text-xs text-amber-200/90">Naikkan harga jual secara massal berdasarkan persentase dan pantau laba sebelum &amp; sesudah</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" id="um-toggle-detail-btn" onclick="toggleUpdateMassalDetailCols()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs">👁 Tampilkan Detail (I–P &amp; T–AB)</button>
-                            <button type="button" onclick="copyUpdateMassalHargaTerbaru()" class="px-3.5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📋 Salin Harga Terbaru</button>
-                            <button type="button" onclick="resetUpdateMassalForm()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs">↺ Reset</button>
-                            <button type="button" onclick="saveUpdateMassalBatch()" class="px-5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">💾 Simpan Harga</button>
+                            <input type="file" id="um-import-excel-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importUpdateMassalExcel(this)">
+                            <button type="button" onclick="document.getElementById('um-import-excel-input')?.click()" class="px-3.5 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow transition">⬆ Import Excel</button>
+                            <button type="button" id="um-toggle-detail-btn" onclick="toggleUpdateMassalDetailCols()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs transition">👁 Tampilkan Detail (I–P &amp; T–AB)</button>
+                            <button type="button" onclick="copyUpdateMassalHargaTerbaru()" class="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow transition">📋 Salin Harga Terbaru</button>
+                            <button type="button" onclick="resetUpdateMassalForm()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs transition">↺ Reset</button>
+                            <button type="button" onclick="saveUpdateMassalBatch()" class="px-5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition">💾 Simpan Harga</button>
                         </div>
                     </div>
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50/70 p-4 rounded-2xl border border-amber-200 items-end">
                             <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Pilih Toko</label>
-                                <select id="um-toko-select" onchange="recalcUpdateMassalTable()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 font-bold"></select>
+                                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">TOKO</label>
+                                <select id="um-toko-select" onchange="recalcUpdateMassalTable()" class="store-dropdown w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500"></select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Marketplace</label>
-                                <select id="um-marketplace-select" onchange="recalcUpdateMassalTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">MARKETPLACE</label>
+                                <select id="um-marketplace-select" onchange="recalcUpdateMassalTable()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500">
                                     <option value="Shopee" selected>Shopee</option>
                                     <option value="Lazada">Lazada</option>
                                     <option value="Tiktok">Tiktok</option>
@@ -1595,15 +1601,11 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Kenaikan Default (%)</label>
-                                <div class="flex gap-2">
-                                    <input type="number" id="um-default-pct" value="5" step="0.5" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-black text-center">
-                                    <button type="button" onclick="applyDefaultNaikkanPct()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold shrink-0">Terapkan</button>
-                                </div>
+                                <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">KENAIKAN DEFAULT (%)</label>
+                                <input type="number" id="um-default-pct" value="10" step="0.5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-black text-center text-slate-900 outline-none focus:border-amber-500">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Baris Tabel</label>
-                                <button type="button" onclick="addUpdateMassalRow(); renumberUpdateMassalRows();" class="w-full px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 font-extrabold text-slate-800">+ Tambah Baris</button>
+                                <button type="button" onclick="applyDefaultNaikkanPct()" class="w-full px-4 py-2.5 rounded-xl bg-[#0b1736] hover:bg-slate-800 text-amber-300 font-black shadow transition">Terapkan % ke Semua</button>
                             </div>
                         </div>
 
@@ -1611,14 +1613,14 @@
                             <table class="w-full text-xs text-left border-collapse">
                                 <thead>
                                     <tr class="text-white font-extrabold uppercase text-[10px]">
-                                        <th class="px-2 py-3 w-10">NO</th>
-                                        <th class="px-2 py-3 min-w-[110px]">SKU</th>
-                                        <th class="px-2 py-3 min-w-[120px]">PERUSAHAAN</th>
-                                        <th class="px-2 py-3 min-w-[190px]">NAMA PRODUK</th>
-                                        <th class="px-2 py-3 text-right">HARGA ASLI</th>
-                                        <th class="px-2 py-3 text-center">DISC</th>
-                                        <th class="px-2 py-3 text-right">HPP</th>
-                                        <th class="px-2 py-3 text-right bg-amber-500 text-slate-950">HARGA SAAT INI</th>
+                                        <th class="px-2.5 py-3 w-10 text-center">NO</th>
+                                        <th class="px-2.5 py-3 min-w-[130px]">SKU</th>
+                                        <th class="px-2.5 py-3 min-w-[120px]">PERUSAHAAN</th>
+                                        <th class="px-2.5 py-3 min-w-[190px]">NAMA PRODUK</th>
+                                        <th class="px-2.5 py-3 text-right whitespace-nowrap">HARGA ASLI</th>
+                                        <th class="px-2.5 py-3 text-center whitespace-nowrap">DISC</th>
+                                        <th class="px-2.5 py-3 text-right whitespace-nowrap">HPP</th>
+                                        <th class="px-2.5 py-3 text-right bg-amber-500 text-slate-950 whitespace-nowrap">HARGA SAAT INI</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">ADM</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">ONG</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">AFF</th>
@@ -1626,9 +1628,9 @@
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PJK</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PRM</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PRS</th>
-                                        <th class="px-2 py-3 text-right bg-emerald-900">LABA SKRG</th>
-                                        <th class="px-2 py-3 text-right bg-rose-700">HARGA BARU</th>
-                                        <th class="px-2 py-3 text-center bg-amber-500 text-slate-950">NAIK %</th>
+                                        <th class="px-2.5 py-3 text-right bg-emerald-900 whitespace-nowrap">LABA SKRG</th>
+                                        <th class="px-2.5 py-3 text-right bg-rose-700 whitespace-nowrap">HARGA BARU</th>
+                                        <th class="px-2.5 py-3 text-center bg-amber-500 text-slate-950 whitespace-nowrap">NAIK %</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">TAMBAH</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">ADM+</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">ONG+</th>
@@ -1637,11 +1639,15 @@
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PJK+</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PRM+</th>
                                         <th class="um-detail-col hidden px-2 py-3 text-right bg-slate-700">PRS+</th>
-                                        <th class="px-2 py-3 text-right bg-emerald-800">LABA TERBARU</th>
+                                        <th class="px-2.5 py-3 text-right bg-emerald-800 whitespace-nowrap">LABA BARU</th>
                                     </tr>
                                 </thead>
                                 <tbody id="um-input-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
                             </table>
+                        </div>
+
+                        <div class="flex justify-start">
+                            <button type="button" onclick="addUpdateMassalRow(); renumberUpdateMassalRows();" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 font-extrabold transition">+ Tambah Baris</button>
                         </div>
                     </div>
                 </div>
@@ -6808,6 +6814,7 @@
             if (!tbody) return null;
             const idx = tbody.children.length + 1;
             const detCls = umDetailColsVisible ? 'um-detail-col' : 'um-detail-col hidden';
+            const defaultPct = Number(document.getElementById('um-default-pct')?.value ?? 10);
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-amber-50/30';
             tr.dataset.hargaAsli = '0';
@@ -6815,14 +6822,14 @@
             tr.dataset.hpp = '0';
             tr.dataset.hargaLama = '0';
             tr.innerHTML = `
-                <td class="px-2 py-1.5 text-center font-bold text-slate-400 row-no">${idx}</td>
-                <td class="px-1.5 py-1"><input type="text" list="master-datalist" oninput="fillUpdateMassalRowFromMaster(this, false)" onchange="fillUpdateMassalRowFromMaster(this, true)" placeholder="SKU..." class="um-sku w-full px-2 py-1 rounded border border-slate-300 font-bold uppercase text-xs"></td>
-                <td class="px-2 py-1.5 font-bold text-slate-700 um-penerbit whitespace-nowrap">-</td>
-                <td class="px-2 py-1.5 font-semibold text-slate-900 um-judul">-</td>
-                <td class="px-2 py-1.5 text-right font-bold text-slate-700 um-harga-asli">0</td>
-                <td class="px-2 py-1.5 text-center font-bold text-slate-600 um-disc">0%</td>
-                <td class="px-2 py-1.5 text-right font-black text-slate-900 um-hpp">0</td>
-                <td class="px-2 py-1.5 text-right font-black text-amber-900 bg-amber-50/50 um-harga-lama">0</td>
+                <td class="px-2.5 py-2 text-center font-bold text-slate-400 row-no">${idx}</td>
+                <td class="px-2 py-1.5"><input type="text" list="master-datalist" oninput="fillUpdateMassalRowFromMaster(this, false)" onchange="fillUpdateMassalRowFromMaster(this, true)" placeholder="SKU..." class="um-sku w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold uppercase text-xs outline-none focus:border-amber-500"></td>
+                <td class="px-2.5 py-2 font-bold text-slate-700 um-penerbit whitespace-nowrap">-</td>
+                <td class="px-2.5 py-2 font-semibold text-slate-900 um-judul">-</td>
+                <td class="px-2.5 py-2 text-right font-bold text-slate-700 um-harga-asli">0</td>
+                <td class="px-2.5 py-2 text-center font-bold text-slate-600 um-disc">0%</td>
+                <td class="px-2.5 py-2 text-right font-black text-slate-900 um-hpp">0</td>
+                <td class="px-2 py-1.5 bg-amber-50/30"><input type="text" value="0" oninput="formatNumericInput(this); this.closest('tr').dataset.hargaLama = String(Math.max(0, parseAngka(this.value))); recalcUpdateMassalRow(this.closest('tr'), 'pct');" class="um-harga-lama-input w-full min-w-[100px] px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-right font-black text-slate-900 text-xs outline-none focus:border-amber-500"></td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-adm">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-ong">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-aff">0</td>
@@ -6830,9 +6837,9 @@
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-pjk">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-prm">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-prs">0</td>
-                <td class="px-2 py-1.5 text-right font-black text-emerald-800 bg-emerald-50/50 um-laba-lama">0</td>
-                <td class="px-1.5 py-1 bg-rose-50/40"><input type="text" value="0" oninput="formatNumericInput(this); recalcUpdateMassalRow(this.closest('tr'), 'harga');" class="um-harga-baru w-24 px-2 py-1 rounded border border-rose-300 text-right font-black text-xs"></td>
-                <td class="px-1.5 py-1 text-center bg-amber-50/40"><input type="number" step="0.5" value="5" oninput="recalcUpdateMassalRow(this.closest('tr'), 'pct');" class="um-naik-pct w-16 px-1.5 py-1 rounded border border-amber-300 text-center font-black text-xs"></td>
+                <td class="px-2.5 py-2 text-right font-black text-rose-600 bg-rose-50/40 um-laba-lama">0</td>
+                <td class="px-2 py-1.5 bg-rose-50/30"><input type="text" value="0" oninput="formatNumericInput(this); recalcUpdateMassalRow(this.closest('tr'), 'harga');" class="um-harga-baru w-full min-w-[100px] px-2.5 py-1.5 rounded-lg border border-rose-300 bg-white text-right font-black text-slate-900 text-xs outline-none focus:border-rose-500"></td>
+                <td class="px-2 py-1.5 text-center bg-amber-50/30 whitespace-nowrap"><span class="inline-flex items-center gap-1"><input type="number" step="0.5" value="${defaultPct}" oninput="recalcUpdateMassalRow(this.closest('tr'), 'pct');" class="um-naik-pct w-14 px-1.5 py-1.5 rounded-lg border border-amber-300 bg-white text-center font-black text-xs outline-none focus:border-amber-500"><span class="text-[10px] font-bold text-slate-500">%</span></span></td>
                 <td class="${detCls} px-1.5 py-1.5 text-right font-bold text-slate-700 um-tambah">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-adm-baru">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-ong-baru">0</td>
@@ -6841,9 +6848,10 @@
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-pjk-baru">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-prm-baru">0</td>
                 <td class="${detCls} px-1.5 py-1.5 text-right text-slate-600 um-prs-baru">0</td>
-                <td class="px-2 py-1.5 text-right font-black text-emerald-700 bg-emerald-50/70 um-laba-baru">0</td>
+                <td class="px-2.5 py-2 text-right font-black text-rose-600 bg-rose-50/40 um-laba-baru">0</td>
             `;
             tbody.appendChild(tr);
+            recalcUpdateMassalRow(tr, 'pct');
             return tr;
         }
         window.addUpdateMassalRow = addUpdateMassalRow;
@@ -6866,10 +6874,15 @@
             const toko = document.getElementById('um-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
             const mp = document.getElementById('um-marketplace-select')?.value || 'Shopee';
             const hpp = Math.max(0, Number(tr.dataset.hpp) || 0);
+            const hargaLamaInp = tr.querySelector('.um-harga-lama-input');
             const hargaLama = Math.max(0, Number(tr.dataset.hargaLama) || 0);
 
+            if (hargaLamaInp && document.activeElement !== hargaLamaInp) {
+                hargaLamaInp.value = formatRibuan(hargaLama);
+            }
+
             const lama = calcUpdateMassalFeeBreakdown(hargaLama, toko, mp);
-            const labaLama = hargaLama > 0 ? (hargaLama - hpp - lama.totalFee) : 0;
+            const labaLama = hargaLama - hpp - lama.totalFee;
 
             const hargaBaruInp = tr.querySelector('.um-harga-baru');
             const pctInp = tr.querySelector('.um-naik-pct');
@@ -6891,13 +6904,12 @@
 
             const baru = calcUpdateMassalFeeBreakdown(hargaBaru, toko, mp);
             const tambah = hargaBaru - hargaLama;
-            const labaBaru = hargaBaru > 0 ? (hargaBaru - hpp - baru.totalFee) : 0;
+            const labaBaru = hargaBaru - hpp - baru.totalFee;
 
             const setT = (cls, val) => {
                 const el = tr.querySelector(cls);
                 if (el) el.textContent = formatRibuan(val);
             };
-            setT('.um-harga-lama', hargaLama);
             setT('.um-adm', lama.adm);
             setT('.um-ong', lama.ong);
             setT('.um-aff', lama.aff);
@@ -6909,7 +6921,7 @@
             const labaLamaEl = tr.querySelector('.um-laba-lama');
             if (labaLamaEl) {
                 labaLamaEl.textContent = formatRibuan(labaLama);
-                labaLamaEl.className = `px-2 py-1.5 text-right font-black bg-emerald-50/50 um-laba-lama ${labaLama >= 0 ? 'text-emerald-800' : 'text-rose-600'}`;
+                labaLamaEl.className = `px-2.5 py-2 text-right font-black um-laba-lama ${labaLama >= 0 ? 'text-emerald-700 bg-emerald-50/40' : 'text-rose-600 bg-rose-50/40'}`;
             }
 
             setT('.um-tambah', tambah);
@@ -6924,7 +6936,7 @@
             const labaBaruEl = tr.querySelector('.um-laba-baru');
             if (labaBaruEl) {
                 labaBaruEl.textContent = formatRibuan(labaBaru);
-                labaBaruEl.className = `px-2 py-1.5 text-right font-black bg-emerald-50/70 um-laba-baru ${labaBaru >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+                labaBaruEl.className = `px-2.5 py-2 text-right font-black um-laba-baru ${labaBaru >= 0 ? 'text-emerald-700 bg-emerald-50/50' : 'text-rose-600 bg-rose-50/50'}`;
             }
         }
 
@@ -7043,27 +7055,78 @@
             const tbody = document.getElementById('um-input-tbody');
             if (!tbody) return;
             tbody.innerHTML = '';
-            for (let i = 0; i < 8; i++) addUpdateMassalRow();
+            for (let i = 0; i < 5; i++) addUpdateMassalRow();
         }
         window.resetUpdateMassalForm = resetUpdateMassalForm;
+
+        function importUpdateMassalExcel(inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel (SheetJS) belum termuat.', 'error');
+                inputEl.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                    const tbody = document.getElementById('um-input-tbody');
+                    if (!tbody) return;
+                    tbody.innerHTML = '';
+                    let imported = 0;
+                    rows.forEach((r) => {
+                        const sku = String(r?.[0] || '').trim();
+                        if (!sku || sku.toLowerCase() === 'sku') return;
+                        const tr = addUpdateMassalRow();
+                        const skuInp = tr?.querySelector('.um-sku');
+                        if (skuInp) {
+                            skuInp.value = sku;
+                            fillUpdateMassalRowFromMaster(skuInp, true);
+                        }
+                        if (r?.[1] !== undefined && r[1] !== '') {
+                            const hrgLama = Math.max(0, parseAngka(r[1]));
+                            if (hrgLama > 0) {
+                                tr.dataset.hargaLama = String(hrgLama);
+                                recalcUpdateMassalRow(tr, 'pct');
+                            }
+                        }
+                        imported++;
+                    });
+                    if (imported === 0) resetUpdateMassalForm();
+                    renumberUpdateMassalRows();
+                    showToast(`${imported} SKU berhasil diimpor dari Excel!`, 'success');
+                } catch (err) {
+                    showToast('Gagal membaca file Excel.', 'error');
+                } finally {
+                    inputEl.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        window.importUpdateMassalExcel = importUpdateMassalExcel;
 
         function saveUpdateMassalBatch() {
             const toko = document.getElementById('um-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
             const mp = document.getElementById('um-marketplace-select')?.value || 'Shopee';
             const tanggal = todayISO();
             const now = Date.now();
-            let savedCount = 0;
+            let saved = 0;
 
             document.querySelectorAll('#um-input-tbody tr').forEach((tr, idx) => {
                 const rawSku = String(tr.querySelector('.um-sku')?.value || '').trim().toUpperCase();
+                if (!rawSku) return;
                 const hargaBaru = Math.max(0, parseAngka(tr.querySelector('.um-harga-baru')?.value));
-                if (!rawSku || hargaBaru <= 0) return;
+                if (hargaBaru <= 0) return;
 
-                const m = findMasterItemByQuery(rawSku);
-                const sku = m?.sku || rawSku;
-                const judul = m?.judul || sku;
                 const hpp = Math.max(0, Number(tr.dataset.hpp) || 0);
                 const labaBersih = parseAngka(tr.querySelector('.um-laba-baru')?.textContent);
+                const m = findMasterItemByQuery(rawSku);
+                const sku = m?.sku ? String(m.sku).toUpperCase() : rawSku;
+                const judul = String(tr.querySelector('.um-judul')?.textContent || m?.judul || sku).trim();
 
                 const existingIdx = savedHargaList.findIndex(x =>
                     String(x.sku || '').toUpperCase() === sku &&
@@ -7083,18 +7146,18 @@
                 };
                 if (existingIdx >= 0) savedHargaList[existingIdx] = record;
                 else savedHargaList.unshift(record);
-                savedCount++;
+                saved++;
             });
 
-            if (savedCount === 0) {
-                showToast('Isi minimal 1 SKU dengan Harga Baru (> 0).', 'warning');
+            if (saved === 0) {
+                showToast('Isi minimal 1 SKU dan Harga Baru (> 0) sebelum menyimpan.', 'warning');
                 return;
             }
 
-            recordAuditLog('UPDATE_MASSAL_HARGA', `${toko} / ${mp} (${savedCount} SKU)`);
+            recordAuditLog('UPDATE_MASSAL_HARGA', `${toko} (${mp}) — ${saved} produk diperbarui`);
             saveAllToStorage();
-            renderDataHargaTable();
-            showToast(`${savedCount} harga di ${toko} (${mp}) berhasil disimpan!`, 'success');
+            if (typeof renderDataHargaTable === 'function') renderDataHargaTable();
+            showToast(`${saved} harga baru (${toko} • ${mp}) berhasil disimpan!`, 'success');
         }
         window.saveUpdateMassalBatch = saveUpdateMassalBatch;
 

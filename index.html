@@ -1588,11 +1588,11 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50/70 p-4 rounded-2xl border border-amber-200 items-end">
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">TOKO</label>
-                                <select id="um-toko-select" onchange="recalcUpdateMassalTable()" class="store-dropdown w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500"></select>
+                                <select id="um-toko-select" onchange="onUpdateMassalTokoOrMpChange()" class="store-dropdown w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500"></select>
                             </div>
                             <div>
                                 <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">MARKETPLACE</label>
-                                <select id="um-marketplace-select" onchange="recalcUpdateMassalTable()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500">
+                                <select id="um-marketplace-select" onchange="onUpdateMassalTokoOrMpChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500">
                                     <option value="Shopee" selected>Shopee</option>
                                     <option value="Lazada">Lazada</option>
                                     <option value="Tiktok">Tiktok</option>
@@ -1606,6 +1606,10 @@
                             </div>
                             <div>
                                 <button type="button" onclick="applyDefaultNaikkanPct()" class="w-full px-4 py-2.5 rounded-xl bg-[#0b1736] hover:bg-slate-800 text-amber-300 font-black shadow transition">Terapkan % ke Semua</button>
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-200/80 text-[11px]">
+                                <div id="um-active-tariff-info" class="font-bold text-amber-950">Tarif aktif: memuat...</div>
+                                <button type="button" onclick="switchTab('tab-master-admin')" class="text-orange-700 hover:underline font-extrabold">Atur Tarif Admin Channel →</button>
                             </div>
                         </div>
 
@@ -6867,17 +6871,50 @@
         window.addUpdateMassalRow = addUpdateMassalRow;
 
         function calcUpdateMassalFeeBreakdown(harga, toko, mp) {
+            ensureDefaultAdminRates();
+            const rawRate = adminRates?.[toko]?.[mp] || {};
             const r = getHargaRate(toko, mp);
+            const affPct = typeof rawRate.discAff !== 'undefined' && Number(rawRate.discAff) > 0
+                ? Number(rawRate.discAff)
+                : r.aff;
             const adm = Math.round(harga * r.admin / 100);
             const ong = Math.round(harga * r.ongkir / 100);
-            const aff = Math.round(harga * r.aff / 100);
+            const aff = Math.round(harga * affPct / 100);
             const live = Math.round(harga * r.live / 100);
             const pjk = Math.round(harga * r.pajak / 100);
             const prm = Math.round(harga * r.promo / 100);
-            const prs = Math.round((r.fixed || 0) + (r.other || 0));
+            let customFixed = 0;
+            if (Array.isArray(customChannelFees)) {
+                customChannelFees.forEach(c => {
+                    customFixed += Number(rawRate[c.key]) || 0;
+                });
+            }
+            const prs = Math.round((r.fixed || 0) + (r.other || 0) + customFixed);
             const totalFee = adm + ong + aff + live + pjk + prm + prs;
             return { adm, ong, aff, live, pjk, prm, prs, totalFee };
         }
+
+        function updateUpdateMassalTariffBanner() {
+            const infoEl = document.getElementById('um-active-tariff-info');
+            if (!infoEl) return;
+            const toko = document.getElementById('um-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
+            const mp = document.getElementById('um-marketplace-select')?.value || 'Shopee';
+            ensureDefaultAdminRates();
+            const rawRate = adminRates?.[toko]?.[mp] || {};
+            const r = getHargaRate(toko, mp);
+            const affPct = typeof rawRate.discAff !== 'undefined' && Number(rawRate.discAff) > 0
+                ? Number(rawRate.discAff)
+                : r.aff;
+            const fmtPct = (v) => String(Number(v) || 0).replace('.', ',');
+            infoEl.textContent = `Tarif ${toko} (${mp}): Admin ${fmtPct(r.admin)}% • Promo ${fmtPct(r.promo)}% • Ongkir ${fmtPct(r.ongkir)}% • Live ${fmtPct(r.live)}% • Pajak ${fmtPct(r.pajak)}% • Aff ${fmtPct(affPct)}% • Proses Rp ${formatRibuan(r.fixed || 0)} • Lainnya Rp ${formatRibuan(r.other || 0)}`;
+        }
+        window.updateUpdateMassalTariffBanner = updateUpdateMassalTariffBanner;
+
+        function onUpdateMassalTokoOrMpChange() {
+            updateUpdateMassalTariffBanner();
+            recalcUpdateMassalTable();
+        }
+        window.onUpdateMassalTokoOrMpChange = onUpdateMassalTokoOrMpChange;
 
         function recalcUpdateMassalRow(tr, source = 'pct') {
             if (!tr) return;
@@ -7002,6 +7039,7 @@
         window.fillUpdateMassalRowFromMaster = fillUpdateMassalRowFromMaster;
 
         function recalcUpdateMassalTable() {
+            updateUpdateMassalTariffBanner();
             const toko = document.getElementById('um-toko-select')?.value || stores[0] || 'Toko Buku Salaf';
             const mp = document.getElementById('um-marketplace-select')?.value || 'Shopee';
             document.querySelectorAll('#um-input-tbody tr').forEach(tr => {

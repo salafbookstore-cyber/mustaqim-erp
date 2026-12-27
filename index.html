@@ -7818,6 +7818,9 @@
             const container = document.getElementById('store-list-container');
             if (!container) return;
             ensureDefaultAdminRates();
+            if (Array.isArray(stores) && stores.length > 1) {
+                stores.sort((a, b) => String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' }));
+            }
             if (stores.length === 0) {
                 container.innerHTML = '<div class="text-xs text-slate-400 font-bold text-center py-6">Belum ada toko terdaftar.</div>';
                 return;
@@ -7870,6 +7873,7 @@
             if (!stores.includes(name)) {
                 stores.push(name);
             }
+            stores.sort((a, b) => String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' }));
             ensureDefaultAdminRates();
             settingsUpdatedAt = Date.now();
             if (inp) inp.value = '';

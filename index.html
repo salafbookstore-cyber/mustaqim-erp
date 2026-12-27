@@ -11287,7 +11287,19 @@
             const hppNet = m ? Math.round(hargaAsli * (1 - discBeli / 100)) : 0;
             const detCls = hhDetailColsVisible ? 'hh-detail-col' : 'hh-detail-col hidden';
 
-            tbody.innerHTML = HH_CHANNELS.map((ch, idx) => {
+            const activeChannels = HH_CHANNELS.filter(ch => {
+                if (storeChannels && storeChannels[toko] && typeof storeChannels[toko][ch] !== 'undefined') {
+                    return storeChannels[toko][ch] !== false;
+                }
+                return true;
+            });
+
+            if (activeChannels.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="22" class="p-6 text-center text-slate-400 font-bold">Tidak ada channel aktif untuk toko ini. Atur di menu Daftar Nama Toko.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = activeChannels.map((ch, idx) => {
                 const rate = getHargaRate(toko, ch);
                 const saved = (m && Array.isArray(existingRows)) ? existingRows.find(x => x.marketplace === ch) : null;
                 const defaultDisc = saved
@@ -12711,10 +12723,11 @@
                     e.preventDefault();
                     updateHighlight(highlightedIndex <= 0 ? buttons.length - 1 : highlightedIndex - 1);
                 } else if (e.key === 'Enter') {
-                    if (highlightedIndex >= 0 && buttons[highlightedIndex]) {
+                    const targetBtn = highlightedIndex >= 0 ? buttons[highlightedIndex] : buttons[0];
+                    if (targetBtn) {
                         e.preventDefault();
                         e.stopPropagation();
-                        selectSkuButton(buttons[highlightedIndex]);
+                        selectSkuButton(targetBtn);
                     }
                 } else if (e.key === 'Escape') {
                     e.preventDefault();

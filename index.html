@@ -12732,8 +12732,19 @@
             const kulPnb = document.getElementById('kul-penerbit');
             if (kulPnb) {
                 const prev = kulPnb.value;
-                kulPnb.innerHTML = pnbOpts || '<option value="Umum">Umum</option>';
-                if (prev && pnbNames.includes(prev)) kulPnb.value = prev;
+                const masterPnbNames = Array.from(new Set(
+                    (penerbitMasters || [])
+                        .map(p => String(p?.nama || '').trim())
+                        .filter(n => n && n !== '-')
+                )).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+
+                kulPnb.innerHTML = masterPnbNames.length
+                    ? masterPnbNames.map(n => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('')
+                    : '<option value="">-- Belum ada Data Perusahaan --</option>';
+
+                if (prev && masterPnbNames.includes(prev)) {
+                    kulPnb.value = prev;
+                }
             }
             ['filter-kul-penerbit', 'master-penerbit-filter'].forEach(id => {
                 const sel = document.getElementById(id);

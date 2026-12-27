@@ -1132,7 +1132,7 @@
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2 flex-1 min-w-[240px] max-w-md">
-                                <input type="text" id="penj-search-sku" list="master-datalist" placeholder="Cari cepat SKU / Nama Produk..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                <input type="text" id="penj-search-sku" autocomplete="off" placeholder="Cari cepat SKU / Nama Produk..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
                                 <button type="button" onclick="openBarcodeScanner('penj-search-sku')" title="Scan Barcode pakai Kamera HP" class="px-3.5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black shadow shrink-0">📷 Scan</button>
                             </div>
                             <button type="button" onclick="toggleStokOpnamePanel()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow">📋 Stok Opname (Cek Fisik)</button>
@@ -12592,6 +12592,95 @@
                 toggleSidebar();
             }
         });
+
+        // -------------------- CUSTOM AUTOCOMPLETE SKU (SELALU DI BAWAH INPUT) --------------------
+        (function initCustomSkuAutocomplete() {
+            const popup = document.getElementById('sku-autocomplete-popup');
+            if (!popup) return;
+            let activeInput = null;
+
+            function hidePopup() {
+                popup.classList.add('hidden');
+                activeInput = null;
+            }
+
+            function positionPopup(inp) {
+                const rect = inp.getBoundingClientRect();
+                const viewportH = window.innerHeight || document.documentElement.clientHeight;
+                const viewportW = window.innerWidth || document.documentElement.clientWidth;
+                const spaceBelow = viewportH - rect.bottom - 12;
+                const maxH = Math.max(180, Math.min(280, spaceBelow));
+                const width = Math.max(rect.width, 320);
+                const left = Math.max(8, Math.min(rect.left, viewportW - width - 8));
+
+                popup.style.top = `${Math.round(rect.bottom + 4)}px`;
+                popup.style.left = `${Math.round(left)}px`;
+                popup.style.width = `${Math.round(width)}px`;
+                popup.style.maxHeight = `${Math.round(maxH)}px`;
+            }
+
+            function renderPopup(inp) {
+                const q = String(inp.value || '').trim().toLowerCase();
+                if (!q || !Array.isArray(masterItems) || masterItems.length === 0) {
+                    hidePopup();
+                    return;
+                }
+                const matches = masterItems.filter(m => {
+                    if (!m) return false;
+                    return String(m.sku || '').toLowerCase().includes(q) ||
+                           String(m.judul || '').toLowerCase().includes(q);
+                }).slice(0, 30);
+
+                if (!matches.length) {
+                    hidePopup();
+                    return;
+                }
+
+                activeInput = inp;
+                popup.innerHTML = matches.map(m => `
+                    <button type="button" data-sku="${escapeHTML(m.sku || '')}" class="w-full text-left px-3.5 py-2.5 hover:bg-blue-50 border-b border-slate-100 last:border-b-0 transition block">
+                        <div class="font-black text-blue-800 text-xs">${escapeHTML(m.sku || '-')}</div>
+                        <div class="text-[11px] text-slate-600 font-semibold truncate">${escapeHTML(m.judul || '-')}</div>
+                    </button>
+                `).join('');
+                positionPopup(inp);
+                popup.classList.remove('hidden');
+            }
+
+            document.addEventListener('input', (e) => {
+                const t = e.target;
+                if (t && t.id === 'penj-search-sku') {
+                    renderPopup(t);
+                }
+            });
+
+            popup.addEventListener('mousedown', (e) => {
+                const btn = e.target.closest('button[data-sku]');
+                if (!btn || !activeInput) return;
+                e.preventDefault();
+                const sku = btn.dataset.sku || '';
+                activeInput.value = sku;
+                activeInput.dispatchEvent(new Event('change', { bubbles: true }));
+                hidePopup();
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target !== activeInput && !popup.contains(e.target)) {
+                    hidePopup();
+                }
+            });
+
+            window.addEventListener('scroll', () => {
+                if (activeInput && !popup.classList.contains('hidden')) {
+                    positionPopup(activeInput);
+                }
+            }, true);
+            window.addEventListener('resize', () => {
+                if (activeInput && !popup.classList.contains('hidden')) {
+                    positionPopup(activeInput);
+                }
+            });
+        })();
 
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', () => bootMustaqimERP());

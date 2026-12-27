@@ -147,6 +147,22 @@
             color: #ffffff;
         }
         /* Kontras header khusus Input Penjualan agar selalu terbaca jelas */
+        #tab-input-penjualan,
+        #tab-input-penjualan-wa,
+        #tab-input-penjualan > div,
+        #tab-input-penjualan-wa > div {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+        }
+        #tab-input-penjualan .bg-slate-50,
+        #tab-input-penjualan .bg-slate-100,
+        #tab-input-penjualan .bg-blue-50\/60,
+        #tab-input-penjualan-wa .bg-slate-50,
+        #tab-input-penjualan-wa .bg-slate-100,
+        #tab-input-penjualan-wa .bg-emerald-50\/60 {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+        }
         #tab-input-penjualan table thead th {
             background-color: #172554;
             color: #ffffff;
@@ -325,13 +341,19 @@
             color: #f8fafc !important;
             border-color: #334155 !important;
         }
-        body.dark-mode #tab-input-penjualan-wa table thead th,
-        body.dark-mode #tab-input-kulakan table thead th,
-        body.dark-mode #tab-input-pencairan table thead th,
-        body.dark-mode #tab-input-retur table thead th,
-        body.dark-mode #tab-input-gudang table thead th,
-        body.dark-mode #tab-hitung-harga table thead th {
-            background-color: #0f214d !important;
+        body.dark-mode #tab-input-penjualan,
+        body.dark-mode #tab-input-penjualan-wa,
+        body.dark-mode #tab-input-penjualan > div,
+        body.dark-mode #tab-input-penjualan-wa > div,
+        body.dark-mode #tab-input-penjualan .bg-slate-50,
+        body.dark-mode #tab-input-penjualan .bg-slate-100,
+        body.dark-mode #tab-input-penjualan-wa .bg-slate-50,
+        body.dark-mode #tab-input-penjualan-wa .bg-slate-100 {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+        }
+        body.dark-mode #tab-input-penjualan table thead th {
+            background-color: #172554 !important;
             color: #ffffff !important;
         }
         body.dark-mode #tab-master-admin table thead th {
@@ -1130,132 +1152,166 @@
                         </div>
                     </div>
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 flex-1 min-w-[240px] max-w-md">
-                                <input type="text" id="penj-search-sku" autocomplete="off" placeholder="Cari cepat SKU / Nama Produk..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
-                                <button type="button" onclick="openBarcodeScanner('penj-search-sku')" title="Scan Barcode pakai Kamera HP" class="px-3.5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black shadow shrink-0">📷 Scan</button>
+                        <!-- Header 4 Kolom: TANGGAL, NAMA TOKO, CHANNEL / MARKETPLACE, NO. PESANAN DEFAULT -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-blue-50/60 p-4 rounded-2xl border border-blue-200">
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">TANGGAL</label>
+                                <input type="date" id="penj-tanggal" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
                             </div>
-                            <button type="button" onclick="toggleStokOpnamePanel()" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow">📋 Stok Opname (Cek Fisik)</button>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">NAMA TOKO</label>
+                                <select id="penj-toko" onchange="refreshPenjualanRowsPricing()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600"></select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">CHANNEL / MARKETPLACE</label>
+                                <select id="penj-marketplace" onchange="refreshPenjualanRowsPricing()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                    <option value="Website" selected>Website</option>
+                                    <option value="Shopee">Shopee</option>
+                                    <option value="Lazada">Lazada</option>
+                                    <option value="Tiktok">Tiktok</option>
+                                    <option value="Tiktok Tokped">Tiktok Tokped</option>
+                                    <option value="Blibli">Blibli</option>
+                                    <option value="Umum">Umum</option>
+                                    <option value="Reseller">Reseller</option>
+                                    <option value="Agen">Agen</option>
+                                    <option value="Distributor">Distributor</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">NO. PESANAN DEFAULT</label>
+                                <input type="text" id="penj-invoice" oninput="syncDefaultInvoiceToRows()" placeholder="CONTOH: SO-2026001" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold uppercase outline-none focus:border-blue-600">
+                            </div>
                         </div>
 
                         <!-- Panel Stok Opname (Cek Fisik vs Sistem) -->
                         <div id="stok-opname-panel" class="hidden p-4 rounded-2xl bg-amber-50/80 border border-amber-300 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h3 class="text-sm font-black text-amber-950 uppercase">📋 Form Stok Opname Cepat</h3>
-                                    <p class="text-[11px] text-amber-800">Pilih produk, masukkan stok fisik di gudang, lalu terapkan penyesuaian otomatis.</p>
-                                </div>
-                                <button type="button" onclick="toggleStokOpnamePanel()" class="text-amber-900 font-black px-2">✕</button>
+                                <div class="font-black text-amber-950 text-xs uppercase">📋 Stok Opname Cepat</div>
+                                <button type="button" onclick="toggleStokOpnamePanel()" class="text-xs font-bold text-slate-600 hover:text-slate-900">✕ Tutup</button>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
-                                <div class="lg:col-span-2">
-                                    <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">SKU / Nama Produk</label>
-                                    <div class="flex gap-1.5">
-                                        <input type="text" id="opname-sku-input" list="master-datalist" oninput="previewStokOpnameItem()" placeholder="Ketik SKU..." class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white font-bold uppercase outline-none">
-                                        <button type="button" onclick="openBarcodeScanner('opname-sku-input')" class="px-3 py-2 rounded-xl bg-slate-900 text-amber-300 font-black shrink-0">📷</button>
-                                    </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end text-xs">
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">SKU Produk</label>
+                                    <input type="text" id="opname-sku-input" oninput="previewStokOpnameItem()" placeholder="Ketik SKU..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold uppercase">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Stok Sistem</label>
-                                    <input type="text" id="opname-sistem-qty" readonly value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 font-black text-center text-slate-700">
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Stok Sistem</label>
+                                    <input type="text" id="opname-sistem-qty" readonly value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 font-black text-center">
                                 </div>
                                 <div>
-                                    <label class="block text-[10px] font-extrabold text-slate-700 uppercase mb-1">Stok Fisik (Asli)</label>
-                                    <input type="number" id="opname-fisik-qty" min="0" value="0" oninput="previewStokOpnameItem()" class="w-full px-3 py-2 rounded-xl border border-amber-400 bg-white font-black text-center text-slate-900">
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Stok Fisik</label>
+                                    <input type="number" id="opname-fisik-qty" min="0" value="0" oninput="previewStokOpnameItem()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-black text-center">
                                 </div>
-                                <button type="button" onclick="applyStokOpname()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow">✓ Sesuaikan Stok</button>
+                                <button type="button" onclick="applyStokOpname()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow">Terapkan Stok</button>
                             </div>
-                            <div id="opname-info-text" class="text-[11px] font-bold text-slate-700">Pilih SKU untuk melihat selisih stok fisik vs sistem.</div>
+                            <div id="opname-info-text" class="text-[11px] font-bold text-amber-900"></div>
                         </div>
+
                         <div class="overflow-x-auto border border-slate-200 rounded-2xl">
                             <table class="w-full text-xs text-left border-collapse">
                                 <thead class="bg-[#172554] text-white font-extrabold uppercase">
                                     <tr>
                                         <th class="px-3 py-3 w-10">NO</th>
-                                        <th class="px-3 py-3 min-w-[120px]">SKU / KODE</th>
-                                        <th class="px-3 py-3 min-w-[110px]">PERUSAHAAN</th>
+                                        <th class="px-3 py-3 min-w-[125px]">SKU / KODE</th>
+                                        <th class="px-3 py-3 min-w-[120px]">PERUSAHAAN</th>
                                         <th class="px-3 py-3 min-w-[200px]">NAMA PRODUK</th>
                                         <th class="px-3 py-3 min-w-[130px]">NO. PESANAN</th>
-                                        <th class="px-3 py-3 w-24">GUDANG</th>
-                                        <th class="px-3 py-3 w-20">QTY</th>
+                                        <th class="px-2 py-3 w-24 text-center">GUDANG</th>
+                                        <th class="px-2 py-3 w-20 text-center">QTY</th>
                                         <th class="px-3 py-3 text-right">HARGA ASLI</th>
-                                        <th class="px-3 py-3 text-center">DISC</th>
+                                        <th class="px-2 py-3 text-center">DISC</th>
                                         <th class="px-3 py-3 text-right">HARGA JUAL</th>
                                         <th class="px-3 py-3 text-right">SUBTOTAL</th>
                                         <th class="px-3 py-3 text-right">LABA</th>
-                                        <th class="px-3 py-3 w-10">AKSI</th>
+                                        <th class="px-2 py-3 w-10 text-center">AKSI</th>
                                     </tr>
                                 </thead>
                                 <tbody id="penj-input-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
                             </table>
                         </div>
-                        <div class="flex justify-start">
-                            <button type="button" onclick="addPenjualanRow()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold">+ Tambah Baris</button>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <button type="button" onclick="addPenjualanRow(); renumberPenjualanRows();" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold">+ Tambah Baris</button>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="penj-search-sku" autocomplete="off" placeholder="Cari cepat SKU / Nama Produk..." class="w-56 sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                                <button type="button" onclick="openBarcodeScanner('penj-search-sku')" title="Scan Barcode pakai Kamera HP" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black shadow shrink-0">📷 Scan</button>
+                                <button type="button" onclick="toggleStokOpnamePanel()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow shrink-0">📋 Stok Opname</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- ==================== TAB: INPUT PENJUALAN WA - OFFLINE ==================== -->
+            <!-- ==================== TAB: INPUT PENJUALAN WA & OFFLINE ==================== -->
             <section id="tab-input-penjualan-wa" class="tab-panel space-y-4">
-                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="bg-gradient-to-r from-emerald-900 via-teal-800 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="bg-white rounded-3xl shadow-sm border border-emerald-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">💬 INPUT PENJUALAN WA &amp; OFFLINE</h2>
-                            <p class="text-xs text-emerald-200">Buat nota penjualan, salin ringkasan WhatsApp, cetak/PDF, dan simpan otomatis ke Data Penjualan</p>
+                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">💬 INPUT PENJUALAN WA &amp; OFFLINE (NOTA / INVOICE)</h2>
+                            <p class="text-xs text-emerald-200">Buat nota pesanan member, hitung berat + packing, cetak nota &amp; label A6, serta potong stok otomatis</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="openWaBarcodeScanner()" class="px-3.5 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-black text-xs shadow">📷 Scan</button>
+                            <button type="button" onclick="openWaBarcodeScanner()" class="px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs shadow">📷 Scan SKU</button>
                             <button type="button" onclick="copyWaOrderSummary()" class="px-3.5 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">📋 Salin WA</button>
-                            <button type="button" onclick="printWaShippingLabelA6()" class="px-3.5 py-2 rounded-full bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs shadow">🏷 Label A6</button>
-                            <button type="button" onclick="printWaInvoice()" class="px-3.5 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print Nota</button>
-                            <button type="button" onclick="exportWaInvoicePDF()" class="px-3.5 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs shadow">⬇️ Download Nota</button>
+                            <button type="button" onclick="printWaShippingLabelA6()" class="px-3.5 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">🏷 Label A6</button>
+                            <button type="button" onclick="printWaInvoice()" class="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow">🖨 Cetak Nota</button>
+                            <button type="button" onclick="exportWaInvoicePDF()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs">⬇ HTML/PDF</button>
                             <button type="button" onclick="resetWaOrderForm()" class="px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs">↺ Reset</button>
-                            <button type="button" onclick="saveWaOrder()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">💾 Simpan Nota</button>
+                            <button type="button" onclick="saveWaOrder()" class="px-5 py-2 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow">💾 Simpan Nota</button>
                         </div>
                     </div>
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
-                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Toko</label>
-                                <select id="wa-toko" onchange="syncWaStoreHeader()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none"></select>
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-emerald-50/50 p-4 rounded-2xl border border-emerald-200">
+                            <div class="lg:col-span-6 space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Toko Pengirim</label>
+                                        <select id="wa-toko" onchange="syncWaStoreHeader()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tanggal &amp; Jam Nota</label>
+                                        <input type="datetime-local" id="wa-invoice-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Alamat Toko</label>
+                                    <textarea id="wa-store-alamat" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-[11px]"></textarea>
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">No. Invoice</label>
-                                <input type="text" id="wa-invoice-no" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-blue-800 uppercase outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Tanggal &amp; Jam</label>
-                                <input type="datetime-local" id="wa-invoice-date" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Level Harga / Member</label>
-                                <select id="wa-member-type" onchange="refreshWaRowsPricing()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none">
-                                    <option value="Umum">Umum</option>
-                                    <option value="Reseller" selected>Reseller</option>
-                                    <option value="Agen">Agen</option>
-                                    <option value="Distributor">Distributor</option>
-                                </select>
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Alamat Header Toko</label>
-                                <input type="text" id="wa-store-alamat" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Nama Pembeli / Member</label>
-                                <input type="text" id="wa-customer-name" list="member-datalist" onchange="fillWaCustomerFromMember(this.value)" placeholder="Ketik nama / pilih member..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">No. HP Pembeli</label>
-                                <input type="text" id="wa-customer-hp" placeholder="0812..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Email Pembeli</label>
-                                <input type="text" id="wa-customer-email" value="-" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none">
-                            </div>
-                            <div class="md:col-span-2 lg:col-span-3">
-                                <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Alamat Pengiriman Pembeli</label>
-                                <input type="text" id="wa-customer-alamat" placeholder="Alamat lengkap pengiriman..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold outline-none">
+                            <div class="lg:col-span-6 space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. Invoice</label>
+                                        <input type="text" id="wa-invoice-no" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-black uppercase text-blue-800">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Level Member</label>
+                                        <select id="wa-member-type" onchange="refreshWaRowsPricing()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                            <option value="Umum">Umum</option>
+                                            <option value="Reseller" selected>Reseller</option>
+                                            <option value="Agen">Agen</option>
+                                            <option value="Distributor">Distributor</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Pembeli / Member</label>
+                                        <input type="text" id="wa-customer-name" list="member-datalist" placeholder="Cari member..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. HP / WA</label>
+                                        <input type="text" id="wa-customer-hp" placeholder="0812..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Email</label>
+                                        <input type="text" id="wa-customer-email" value="-" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Alamat Pengiriman</label>
+                                    <input type="text" id="wa-customer-alamat" placeholder="Alamat lengkap pembeli..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                                </div>
                             </div>
                         </div>
 
@@ -1263,41 +1319,58 @@
                             <table class="w-full text-xs text-left border-collapse">
                                 <thead class="bg-[#0f214d] text-white font-extrabold uppercase">
                                     <tr>
-                                        <th class="px-2 py-2.5 w-10">NO</th>
-                                        <th class="px-2 py-2.5 min-w-[120px]">SKU</th>
-                                        <th class="px-2 py-2.5">PERUSAHAAN</th>
-                                        <th class="px-2 py-2.5 min-w-[200px]">NAMA PRODUK</th>
-                                        <th class="px-2 py-2.5 w-16">QTY</th>
-                                        <th class="px-2 py-2.5 text-right">HARGA ASLI</th>
-                                        <th class="px-2 py-2.5 text-center">DISC</th>
-                                        <th class="px-2 py-2.5 text-right">HARGA DISC</th>
-                                        <th class="px-2 py-2.5 text-right">TOTAL</th>
-                                        <th class="px-2 py-2.5 text-right">BERAT (KG)</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-10 text-center">No</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-28">SKU</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-32">Perusahaan</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 min-w-[200px]">Nama Produk</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-16 text-center">Qty</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-28 text-right">Harga Asli</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-16 text-center">Disc</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-28 text-right">Harga Disc</th>
+                                        <th class="px-2 py-2.5 border-r border-white/15 w-28 text-right">Total</th>
+                                        <th class="px-2 py-2.5 w-24 text-right">Berat (Kg)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="wa-input-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
                             </table>
                         </div>
 
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ongkir (Rp)</label><input type="text" id="wa-ongkir" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-right"></div>
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Biaya Antar (Rp)</label><input type="text" id="wa-biaya-antar" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-right"></div>
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Potongan (Rp)</label><input type="text" id="wa-potongan" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-right"></div>
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Pembayaran (Rp)</label><input type="text" id="wa-pembayaran" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-right"></div>
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Deposit (Rp)</label><input type="text" id="wa-deposite" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-right"></div>
-                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Packing (gr)</label><input type="number" id="wa-packing-gr" value="1000" oninput="recalcWaOrderTotals();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold text-center"></div>
-                                <div class="col-span-2 sm:col-span-1"><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Jenis Bayar</label><select id="wa-jenis-bayar" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold"><option value="BSI">BSI</option><option value="BRI">BRI</option><option value="BCA">BCA</option><option value="Mandiri">Mandiri</option><option value="Cash">Cash</option></select></div>
-                                <div class="col-span-2"><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ekspedisi</label><input type="text" id="wa-ekspedisi" value="Pickup Mandiri" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-bold"></div>
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                            <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ongkir</label><input type="text" id="wa-ongkir" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Biaya Antar</label><input type="text" id="wa-biaya-antar" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Potongan</label><input type="text" id="wa-potongan" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Packing (gr)</label><input type="number" id="wa-packing-gr" value="1000" min="0" oninput="recalcWaOrderTotals()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Pembayaran</label><input type="text" id="wa-pembayaran" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Deposit</label><input type="text" id="wa-deposite" value="0" oninput="formatNumericInput(this); recalcWaOrderTotals();" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold"></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Jenis Bayar</label><select id="wa-jenis-bayar" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"><option value="BSI">BSI</option><option value="BRI">BRI</option><option value="BCA">BCA</option><option value="Cash">Cash</option></select></div>
+                                <div><label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ekspedisi</label><input type="text" id="wa-ekspedisi" value="Pickup Mandiri" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold"></div>
                             </div>
-                            <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2 flex flex-col justify-center">
-                                <div class="flex justify-between"><span>Subtotal Barang:</span><strong id="wa-sum-barang">Rp0</strong></div>
-                                <div class="flex justify-between text-base font-black text-amber-300 border-t border-white/15 pt-2"><span>Total Harus Dibayar:</span><span id="wa-sum-bayar">Rp0</span></div>
-                                <div class="flex justify-between"><span>Kembalian / Kurang:</span><strong id="wa-sum-kembalian">Rp0</strong></div>
-                                <div class="flex justify-between"><span>Berat + Packing:</span><strong><span id="wa-sum-berat">0,000</span> Kg</strong></div>
-                                <div class="flex justify-between text-emerald-300"><span>Estimasi Laba:</span><strong id="wa-sum-laba">Rp0</strong></div>
+                            <div class="lg:col-span-5 bg-slate-900 text-white p-4 rounded-2xl space-y-2">
+                                <div class="flex justify-between text-xs"><span class="text-slate-300">Total Harga Barang</span><strong id="wa-sum-barang">Rp0</strong></div>
+                                <div class="flex justify-between text-sm font-black text-amber-300 border-t border-white/15 pt-2"><span>Total Harus Dibayar</span><span id="wa-sum-bayar">Rp0</span></div>
+                                <div class="flex justify-between text-xs"><span class="text-slate-300">Kembalian / Sisa</span><strong id="wa-sum-kembalian">Rp0</strong></div>
+                                <div class="flex justify-between text-xs"><span class="text-slate-300">Berat + Packing</span><strong id="wa-sum-berat">0,000</strong></div>
+                                <div class="flex justify-between text-xs"><span class="text-emerald-300">Estimasi Laba</span><strong id="wa-sum-laba" class="text-emerald-300">Rp0</strong></div>
                             </div>
                         </div>
+
+                        <details class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                            <summary class="cursor-pointer font-extrabold text-slate-800">⚙️ Pengaturan Rekening &amp; Footer Nota WA</summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
+                                <input type="text" id="wa-bank1-name" onchange="saveWaFooterConfig()" placeholder="Bank 1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-bank1-no" onchange="saveWaFooterConfig()" placeholder="No. Rek 1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-bank1-holder" onchange="saveWaFooterConfig()" placeholder="Atas Nama 1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-bank2-name" onchange="saveWaFooterConfig()" placeholder="Bank 2" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-bank2-no" onchange="saveWaFooterConfig()" placeholder="No. Rek 2" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-bank2-holder" onchange="saveWaFooterConfig()" placeholder="Atas Nama 2" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
+                                <input type="text" id="wa-sign-left" onchange="saveWaFooterConfig()" placeholder="TTD Kiri" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <input type="text" id="wa-sign-right" onchange="saveWaFooterConfig()" placeholder="TTD Kanan" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <button type="button" onclick="resetWaFooterDefaults()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 font-extrabold">Reset Footer</button>
+                                <input type="text" id="wa-footer-note" onchange="saveWaFooterConfig()" placeholder="Catatan nota" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                                <input type="text" id="wa-footer-thanks" onchange="saveWaFooterConfig()" placeholder="Ucapan terima kasih" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            </div>
+                        </details>
                     </div>
                 </div>
             </section>
@@ -5742,7 +5815,12 @@
             const tglEl = document.getElementById('penj-tanggal');
             if (tglEl) tglEl.value = todayISO();
             const invEl = document.getElementById('penj-invoice');
-            if (invEl) invEl.value = '';
+            if (invEl) {
+                invEl.value = '';
+                delete invEl.dataset.manual;
+            }
+            const mpEl = document.getElementById('penj-marketplace');
+            if (mpEl) mpEl.value = 'Website';
 
             const tbody = document.getElementById('penj-input-tbody');
             if (tbody) {
@@ -12406,6 +12484,7 @@
             const tanggal = document.getElementById('penj-tanggal')?.value || todayISO();
             const toko = document.getElementById('penj-toko')?.value || stores[0] || 'Toko Buku Salaf';
             const marketplace = document.getElementById('penj-marketplace')?.value || 'Website';
+            const defaultInv = String(document.getElementById('penj-invoice')?.value || '').trim().toUpperCase();
             const now = Date.now();
             let saved = 0;
 
@@ -12417,7 +12496,7 @@
                 const master = findMasterItemByQuery(rawSku);
                 const sku = master?.sku || rawSku;
                 const judul = String(tr.querySelector('.penj-judul')?.textContent || master?.judul || sku).trim();
-                const inv = String(tr.querySelector('.penj-inv')?.value || '').trim().toUpperCase() || ('INV-' + now.toString().slice(-6));
+                const inv = String(tr.querySelector('.penj-inv')?.value || '').trim().toUpperCase() || defaultInv || ('INV-' + now.toString().slice(-6));
                 const lokasi = tr.querySelector('.penj-lokasi')?.value || 'display';
                 const harga = Math.max(0, parseAngka(tr.querySelector('.penj-harga')?.value));
                 const hppUnit = Math.max(0, Number(tr.dataset.hppUnit) || 0);
@@ -12820,19 +12899,32 @@
             }
 
             function renderPopup(inp) {
-                const q = String(inp.value || '').trim().toLowerCase();
-                if (!q || !Array.isArray(masterItems) || masterItems.length === 0) {
+                const rawQ = String(inp.value || '').trim().toLowerCase();
+                if (!rawQ) {
                     hidePopup();
                     return;
                 }
+                if (!Array.isArray(masterItems) || masterItems.length === 0) {
+                    activeInput = inp;
+                    highlightedIndex = -1;
+                    popup.innerHTML = `<div class="px-3.5 py-2.5 text-slate-500 font-semibold">Master Barang masih kosong. Import/tambah barang dulu.</div>`;
+                    positionPopup(inp);
+                    popup.classList.remove('hidden');
+                    return;
+                }
+                const tokens = rawQ.split(/\s+/).filter(Boolean);
                 const matches = masterItems.filter(m => {
                     if (!m) return false;
-                    return String(m.sku || '').toLowerCase().includes(q) ||
-                           String(m.judul || '').toLowerCase().includes(q);
+                    const hay = `${m.sku || ''} ${m.judul || ''} ${m.penerbit || ''}`.toLowerCase();
+                    return tokens.every(tok => hay.includes(tok));
                 }).slice(0, 30);
 
                 if (!matches.length) {
-                    hidePopup();
+                    activeInput = inp;
+                    highlightedIndex = -1;
+                    popup.innerHTML = `<div class="px-3.5 py-2.5 text-slate-500 font-semibold">Tidak ada produk cocok untuk "${escapeHTML(inp.value)}".</div>`;
+                    positionPopup(inp);
+                    popup.classList.remove('hidden');
                     return;
                 }
 
@@ -12907,18 +12999,22 @@
                     t.removeAttribute('list');
                     t.setAttribute('autocomplete', 'off');
                 }
-            });
-
-            popup.addEventListener('mousedown', (e) => {
-                const btn = e.target.closest('button[data-sku]');
-                if (!btn || !activeInput) return;
-                e.preventDefault();
-                selectSkuButton(btn);
-            });
-
-            document.addEventListener('click', (e) => {
-                if (e.target !== activeInput && !popup.contains(e.target)) {
-                    hidePopup();
+                const isSkuField =
+                    t.id === 'cek-stok-search' ||
+                    t.id === 'penj-search-sku' ||
+                    t.id === 'harga-search-input' ||
+                    t.id === 'opname-sku-input' ||
+                    t.id === 'kon-sku' ||
+                    t.id === 'bc-sku-input' ||
+                    t.id === 'rs-sku' ||
+                    t.classList.contains('penj-sku') ||
+                    t.classList.contains('wa-sku') ||
+                    t.classList.contains('kul-sku') ||
+                    t.classList.contains('retur-sku') ||
+                    t.classList.contains('gud-sku') ||
+                    t.classList.contains('um-sku');
+                if (isSkuField && String(t.value || '').trim()) {
+                    renderPopup(t);
                 }
             });
 

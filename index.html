@@ -1613,7 +1613,7 @@
                                         <th class="px-3 py-3 whitespace-nowrap">SKU</th>
                                         <th class="px-3 py-3 whitespace-nowrap">PERUSAHAAN</th>
                                         <th class="px-3 py-3 min-w-[200px]">NAMA PRODUK</th>
-                                        <th class="hidden px-3 py-3 text-right">HARGA ASLI</th>
+                                        <th class="hidden px-3 py-3 text-right whitespace-nowrap">HARGA ASLI</th>
                                         <th class="px-3 py-3 text-right whitespace-nowrap">HARGA MARKUP</th>
                                         <th class="px-2.5 py-3 text-center whitespace-nowrap">DISC BELI</th>
                                         <th class="px-3 py-3 text-right whitespace-nowrap">HPP NET</th>
@@ -8407,6 +8407,19 @@
         }
         window.renderJurnal = renderJurnal;
 
+        function matchLaporanPeriode(dateStr, bulan, tahun) {
+            if (!bulan && !tahun) return true;
+            const s = String(dateStr || '').trim();
+            if (!s) return false;
+            const parts = s.slice(0, 10).split('-');
+            const y = parts[0] || '';
+            const m = parts[1] || '';
+            if (tahun && y !== String(tahun)) return false;
+            if (bulan && m !== String(bulan).padStart(2, '0')) return false;
+            return true;
+        }
+        window.matchLaporanPeriode = matchLaporanPeriode;
+
         function renderLaporanKeuangan() {
             populateLaporanKeuanganYears();
             const bulan = document.getElementById('lap-bulan-select')?.value || '';
@@ -11463,30 +11476,50 @@
             };
         }
 
+        function calcHargaMarkup(hargaAsli) {
+            const h = Math.max(0, Number(hargaAsli) || 0);
+            if (h <= 0) return 0;
+            if (h < 5000) return h + 5000;
+            if (h < 15000) return h + 10000;
+            if (h < 30000) return h + 25000;
+            if (h < 50000) return h + 30000;
+            if (h < 75000) return h + 40000;
+            if (h < 100000) return h + 55000;
+            if (h < 150000) return h + 75000;
+            if (h < 200000) return h + 100000;
+            if (h < 300000) return h + 150000;
+            if (h < 500000) return h + 250000;
+            if (h < 750000) return h + 350000;
+            if (h < 1000000) return h + 500000;
+            if (h < 1500000) return h + 750000;
+            if (h < 2000000) return h + 1000000;
+            if (h < 2500000) return h + 1250000;
+            if (h < 3000000) return h + 1500000;
+            if (h < 5000000) return h + 2000000;
+            if (h < 10000000) return h + 5000000;
+            return h;
+        }
+        window.calcHargaMarkup = calcHargaMarkup;
+
         function onHargaTokoChange() {
-            const sku = selectedHargaItem?.sku || document.getElementById('harga-search-input')?.value || '';
-            if (sku) {
-                selectHargaMasterItem(sku);
+            const val = document.getElementById('harga-search-input')?.value || selectedHargaItem?.sku || '';
+            if (val) {
+                selectHargaMasterItem(val);
             } else {
-                renderHitungHargaRows(false, []);
+                renderHitungHargaRows(false);
             }
         }
         window.onHargaTokoChange = onHargaTokoChange;
 
         function selectHargaMasterItem(rawQuery) {
             const q = String(rawQuery || '').trim();
-            if (!q) {
-                selectedHargaItem = null;
-                isHargaUpdateMode = false;
-                renderHitungHargaRows(false);
-                return;
-            }
+            if (!q) return;
             let m = findMasterItemByQuery(q);
-            if (!m && Array.isArray(masterItems) && masterItems.length > 0) {
+            if (!m && Array.isArray(masterItems)) {
                 const ql = q.toLowerCase();
-                m = masterItems.find(it =>
-                    String(it?.sku || '').toLowerCase().includes(ql) ||
-                    String(it?.judul || '').toLowerCase().includes(ql)
+                m = masterItems.find(item =>
+                    String(item?.sku || '').toLowerCase().includes(ql) ||
+                    String(item?.judul || '').toLowerCase().includes(ql)
                 ) || null;
             }
             if (!m) {
@@ -11603,6 +11636,7 @@
             const m = hasItem ? (selectedHargaItem || findMasterItemByQuery(document.getElementById('harga-search-input')?.value)) : null;
 
             const hargaAsli = m ? (Number(m.harga) || 0) : 0;
+            const hargaMarkup = calcHargaMarkup(hargaAsli);
             const discBeli = m ? (Number(m.dis) || 0) : 0;
             const hppNet = m ? Math.round(hargaAsli * (1 - discBeli / 100)) : 0;
             const detCls = hhDetailColsVisible ? 'hh-detail-col' : 'hh-detail-col hidden';
@@ -11643,7 +11677,7 @@
                         <td class="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">${penerbitText}</td>
                         <td class="px-3 py-2 font-semibold text-slate-900">${judulText}</td>
                         <td class="hidden px-3 py-2 text-right font-bold">${formatRibuan(hargaAsli)}</td>
-                        <td class="px-3 py-2 text-right font-bold text-indigo-900 bg-indigo-50/40">${formatRibuan(hargaAsli)}</td>
+                        <td class="px-3 py-2 text-right font-bold text-indigo-900 bg-indigo-50/40">${formatRibuan(hargaMarkup)}</td>
                         <td class="px-2.5 py-2 text-center font-bold text-slate-600">${discBeli}%</td>
                         <td class="px-3 py-2 text-right font-black text-slate-900">${formatRibuan(hppNet)}</td>
                         <td class="px-2 py-1.5 text-center bg-emerald-50/40"><input type="number" step="0.5" min="0" max="100" value="${defaultDisc}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-disc-pct w-16 px-1.5 py-1 rounded border border-emerald-300 text-center font-bold text-xs"></td>

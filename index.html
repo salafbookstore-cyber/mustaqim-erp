@@ -12599,7 +12599,7 @@
 
                 // 3. PUSH data gabungan kembali ke Supabase (upsert)
                 const mergedPayload = buildErpStatePayload();
-                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state`, {
+                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state?on_conflict=id`, {
                     method: 'POST',
                     headers: {
                         ...headers,
@@ -12617,8 +12617,10 @@
                     updateSupabaseStatusUI(true, `Tersinkron (${lastSyncTime})`);
                     if (!silent) showToast('Sinkronisasi Cloud Supabase berhasil!', 'success');
                 } else {
-                    updateSupabaseStatusUI(false, 'Gagal Push Cloud');
-                    if (!silent) showToast(`Gagal mengirim data ke Cloud (${pushRes.status}).`, 'warning');
+                    const errText = await pushRes.text().catch(() => '');
+                    console.warn('Supabase POST error:', pushRes.status, errText);
+                    updateSupabaseStatusUI(false, `Gagal Push (${pushRes.status})`);
+                    if (!silent) showToast(`Gagal Push (${pushRes.status}): ${errText.slice(0, 120) || 'Cek tabel erp_state'}`, 'warning');
                 }
             } catch (e) {
                 console.warn('syncSupabaseAutoMerge error:', e);

@@ -7021,7 +7021,7 @@
             ensureDefaultAdminRates();
             const rawRate = adminRates?.[toko]?.[mp] || {};
             const r = getHargaRate(toko, mp);
-            const affPct = typeof rawRate.discAff !== 'undefined' && Number(rawRate.discAff) > 0
+            const affPct = typeof rawRate.discAff !== 'undefined'
                 ? Number(rawRate.discAff)
                 : r.aff;
             const adm = Math.round(harga * r.admin / 100);
@@ -7049,7 +7049,7 @@
             ensureDefaultAdminRates();
             const rawRate = adminRates?.[toko]?.[mp] || {};
             const r = getHargaRate(toko, mp);
-            const affPct = typeof rawRate.discAff !== 'undefined' && Number(rawRate.discAff) > 0
+            const affPct = typeof rawRate.discAff !== 'undefined'
                 ? Number(rawRate.discAff)
                 : r.aff;
             const fmtPct = (v) => String(Number(v) || 0).replace('.', ',');
@@ -8142,6 +8142,9 @@
                 ? Math.max(0, parseAngka(rawVal))
                 : Math.max(0, Math.min(100, Number(String(rawVal || '0').replace(',', '.')) || 0));
             adminRates[storeName][channel][field] = num;
+            if (field === 'discAff') {
+                adminRates[storeName][channel].aff = num;
+            }
             settingsUpdatedAt = Date.now();
             saveAllToStorage();
             if (document.getElementById('harga-toko-select')?.value === storeName) {

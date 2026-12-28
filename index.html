@@ -5369,8 +5369,12 @@
         // -------------------- JADWAL SHALAT & PENGINGAT ADZAN --------------------
         const PRAYER_CITY_KEY = 'mustaqim_prayer_city_v1';
         const PRAYER_ADZAN_KEY = 'mustaqim_prayer_adzan_v1';
+        const PRAYER_LAST_PLAYED_KEY = 'mustaqim_prayer_last_played_v1';
+        let currentPrayerTimings = null;
+        let prayerWatcherTimer = null;
 
         function renderPrayerTimesGrid(timings, cityLabel) {
+            currentPrayerTimings = timings || currentPrayerTimings;
             const grid = document.getElementById('prayer-times-grid');
             const locLabel = document.getElementById('prayer-location-label');
             const nextBadge = document.getElementById('prayer-next-badge');
@@ -5395,54 +5399,96 @@
             if (nextBadge) {
                 nextBadge.textContent = 'Aktif';
             }
+            startPrayerAdzanWatcher();
         }
 
-        async function fetchPrayerTimesByCoords(lat, lng, label) {
-            try {
-                const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&method=11`);
-                const json = await res.json();
-                if (json?.data?.timings) {
-                    renderPrayerTimesGrid(json.data.timings, label || `${lat.toFixed(2)}, ${lng.toFixed(2)}`);
-                    return;
-                }
-            } catch (e) {}
-            renderPrayerTimesGrid(null, label || 'Jakarta, Indonesia');
-        }
+        function startPrayerAdzanWatcher() {
+            if (prayerWatcherTimer) return;
+            prayerWatcherTimer = setInterval(() => {
+                try {
+                    const isAutoOn = document.getElementById('prayer-adzan-toggle')?.checked || (localStorage.getItem(PRAYER_ADZAN_KEY) === '1');
+                    if (!isAutoOn || !currentPrayerTimings) return;
 
-        async function fetchPrayerTimesByCity(city) {
-            const cleanCity = String(city || 'Jakarta').trim() || 'Jakarta';
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    const currentHHMM = `${hh}:${mm}`;
+                    const todayKey = typeof todayISO === 'function' ? todayISO() : now.toISOString().slice(0, 10);
+
+                    const schedule = [
+                        { label: 'Subuh', time: String(currentPrayerTimings.Fajr || '').slice(0, 5) },
+                        { label: 'Dzuhur', time: String(currentPrayerTimings.Dhuhr || '').slice(0, 5) },
+                        { label: 'Ashar', time: String(currentPrayerTimings.Asr || '').slice(0, 5) },
+                        { label: 'Maghrib', time: String(currentPrayerTimings.Maghrib || '').slice(0, 5) },
+                        { label: 'Isya', time: String(currentPrayerTimings.Isha || '').slice(0, 5) }
+                    ];
+
+                    const matched = schedule.find(s => s.time && s.time === currentHHMM);
+                    if (!matched) return;
+
+                    const playedId = `${todayKey}|${matched.label}|${matched.time}`;
+                    const lastPlayed = localStorage.getItem(PRAYER_LAST_PLAYED_KEY) || '';
+                    if (lastPlayed === playedId) return;
+
+                    localStorage.setItem(PRAYER_LAST_PLAYED_KEY, playedId);
+                    if (typeof showToast === 'function') {
+                        showToast(`🕌 Waktu shalat ${matched.label} (${matched.time}) telah tiba!`, 'success');
+                    }
+                    if (typeof playAdzanSound === 'function') {
+                        playAdzanSound(false);
+                    }
+                } catch (err) {
+                    console.warn('Prayer adzan watcher error:', err);
+                }
+            }, 10000);
+        }
+        window.startPrayerAdzanWatcher = startPrayerAdzanWatcher;
+
+        async function fetchPrayerTimesByCity(cityName) {
+            const city = String(cityName || 'Jakarta').trim();
             try {
-                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(cleanCity)}&country=Indonesia&method=11`);
+                const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=Indonesia&method=11`);
                 const json = await res.json();
                 if (json?.data?.timings) {
-                    renderPrayerTimesGrid(json.data.timings, `${cleanCity}, Indonesia`);
+                    renderPrayerTimesGrid(json.data.timings, `${city}, Indonesia`);
                     return;
                 }
-            } catch (e) {}
-            renderPrayerTimesGrid(null, `${cleanCity}, Indonesia`);
+            } catch (e) {
+                console.warn('fetchPrayerTimesByCity error:', e);
+            }
+            renderPrayerTimesGrid(null, `${city}, Indonesia (Default)`);
         }
+        window.fetchPrayerTimesByCity = fetchPrayerTimesByCity;
 
         function savePrayerCity() {
-            const inp = document.getElementById('prayer-city-input');
-            const city = String(inp?.value || '').trim() || 'Jakarta';
+            const city = String(document.getElementById('prayer-city-input')?.value || '').trim() || 'Jakarta';
             try { localStorage.setItem(PRAYER_CITY_KEY, city); } catch (e) {}
             fetchPrayerTimesByCity(city);
-            showToast(`Jadwal shalat diperbarui untuk kota ${city}.`, 'success');
+            if (typeof showToast === 'function') showToast(`Kota jadwal shalat diatur ke ${city}.`, 'success');
         }
         window.savePrayerCity = savePrayerCity;
 
         function detectPrayerLocation(showFeedback = false) {
             if (!navigator.geolocation) {
-                if (showFeedback) showToast('Browser tidak mendukung deteksi lokasi otomatis.', 'warning');
+                if (showFeedback) showToast('Browser tidak mendukung deteksi lokasi.', 'warning');
                 fetchPrayerTimesByCity(localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta');
                 return;
             }
-            if (showFeedback) showToast('Mendeteksi lokasi Anda...', 'info');
             navigator.geolocation.getCurrentPosition(
-                (pos) => {
+                async (pos) => {
                     const { latitude, longitude } = pos.coords;
-                    fetchPrayerTimesByCoords(latitude, longitude, `Lokasi Anda (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
-                    if (showFeedback) showToast('Lokasi berhasil terdeteksi!', 'success');
+                    try {
+                        const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${latitude}&longitude=${longitude}&method=11`);
+                        const json = await res.json();
+                        if (json?.data?.timings) {
+                            renderPrayerTimesGrid(json.data.timings, `Lokasi Anda (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`);
+                            if (showFeedback) showToast('Jadwal shalat diperbarui sesuai lokasi Anda.', 'success');
+                            return;
+                        }
+                    } catch (e) {
+                        console.warn('detectPrayerLocation fetch error:', e);
+                    }
+                    fetchPrayerTimesByCity(localStorage.getItem(PRAYER_CITY_KEY) || 'Jakarta');
                 },
                 () => {
                     if (showFeedback) showToast('Izin lokasi ditolak, menggunakan kota tersimpan.', 'warning');

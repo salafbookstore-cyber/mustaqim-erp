@@ -12521,10 +12521,107 @@
                 updateSupabaseStatusUI(false, 'Belum Terhubung');
                 return;
             }
+            const baseUrl = String(cfg.url).replace(/\/+$/, '');
+            const headers = {
+                'apikey': cfg.key,
+                'Authorization': `Bearer ${cfg.key}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation'
+            };
+
             try {
-                updateSupabaseStatusUI(true, 'Tersinkron (Aktif)');
-                if (!silent) showToast('Status koneksi Cloud Supabase aktif.', 'info');
+                // 1. PULL data terbaru dari tabel Supabase (erp_state)
+                const getRes = await fetch(`${baseUrl}/rest/v1/erp_state?id=eq.main&select=payload,updated_at`, {
+                    method: 'GET',
+                    headers
+                });
+
+                let remotePayload = null;
+                let remoteTime = 0;
+                if (getRes.ok) {
+                    const rows = await getRes.json();
+                    if (Array.isArray(rows) && rows.length > 0 && rows[0]?.payload) {
+                        remotePayload = rows[0].payload;
+                        remoteTime = rows[0].updated_at ? new Date(rows[0].updated_at).getTime() : 0;
+                    }
+                } else if (!silent) {
+                    console.warn('Supabase GET error:', getRes.status, await getRes.text().catch(() => ''));
+                }
+
+                // 2. MERGE data remote ke lokal (berdasarkan id unik / data lebih baru)
+                const localPayload = buildErpStatePayload();
+                const localUpdatedAt = Number(settingsUpdatedAt) || 0;
+
+                if (remotePayload && typeof remotePayload === 'object') {
+                    const mergeById = (localArr, remoteArr) => {
+                        const map = new Map();
+                        (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
+                            if (item && item.id) map.set(String(item.id), item);
+                        });
+                        (Array.isArray(localArr) ? localArr : []).forEach(item => {
+                            if (item && item.id) map.set(String(item.id), item);
+                        });
+                        return Array.from(map.values());
+                    };
+
+                    if (Array.isArray(remotePayload.masterItems)) masterItems = mergeById(masterItems, remotePayload.masterItems);
+                    if (Array.isArray(remotePayload.penjualanList)) penjualanList = mergeById(penjualanList, remotePayload.penjualanList);
+                    if (Array.isArray(remotePayload.kulakanList)) kulakanList = mergeById(kulakanList, remotePayload.kulakanList);
+                    if (Array.isArray(remotePayload.pencairanList)) pencairanList = mergeById(pencairanList, remotePayload.pencairanList);
+                    if (Array.isArray(remotePayload.returList)) returList = mergeById(returList, remotePayload.returList);
+                    if (Array.isArray(remotePayload.savedHargaList)) savedHargaList = mergeById(savedHargaList, remotePayload.savedHargaList);
+                    if (Array.isArray(remotePayload.priceMatchingList)) priceMatchingList = mergeById(priceMatchingList, remotePayload.priceMatchingList);
+                    if (Array.isArray(remotePayload.kasList)) kasList = mergeById(kasList, remotePayload.kasList);
+                    if (Array.isArray(remotePayload.kasbonList)) kasbonList = mergeById(kasbonList, remotePayload.kasbonList);
+                    if (Array.isArray(remotePayload.payrollList)) payrollList = mergeById(payrollList, remotePayload.payrollList);
+                    if (Array.isArray(remotePayload.konsinyasiList)) konsinyasiList = mergeById(konsinyasiList, remotePayload.konsinyasiList);
+                    if (Array.isArray(remotePayload.returSupplierList)) returSupplierList = mergeById(returSupplierList, remotePayload.returSupplierList);
+                    if (Array.isArray(remotePayload.gudangMutasiList)) gudangMutasiList = mergeById(gudangMutasiList, remotePayload.gudangMutasiList);
+                    if (Array.isArray(remotePayload.asetTetapList)) asetTetapList = mergeById(asetTetapList, remotePayload.asetTetapList);
+                    if (Array.isArray(remotePayload.penerbitMasters)) penerbitMasters = mergeById(penerbitMasters, remotePayload.penerbitMasters);
+                    if (Array.isArray(remotePayload.memberMasters)) memberMasters = mergeById(memberMasters, remotePayload.memberMasters);
+                    if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters);
+                    if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts);
+
+                    if ((Number(remotePayload.settingsUpdatedAt) || remoteTime) >= localUpdatedAt) {
+                        if (Array.isArray(remotePayload.stores) && remotePayload.stores.length) stores = remotePayload.stores;
+                        if (remotePayload.adminRates && typeof remotePayload.adminRates === 'object') adminRates = remotePayload.adminRates;
+                        if (remotePayload.storeChannels && typeof remotePayload.storeChannels === 'object') storeChannels = remotePayload.storeChannels;
+                        if (Array.isArray(remotePayload.customChannelFees)) customChannelFees = remotePayload.customChannelFees;
+                        settingsUpdatedAt = Math.max(localUpdatedAt, Number(remotePayload.settingsUpdatedAt) || remoteTime);
+                    }
+
+                    rebuildMasterIndex();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                    populateAllDropdowns();
+                    updateBadgesAndHomeKPI();
+                }
+
+                // 3. PUSH data gabungan kembali ke Supabase (upsert)
+                const mergedPayload = buildErpStatePayload();
+                const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state`, {
+                    method: 'POST',
+                    headers: {
+                        ...headers,
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    },
+                    body: JSON.stringify({
+                        id: 'main',
+                        payload: mergedPayload,
+                        updated_at: new Date().toISOString()
+                    })
+                });
+
+                if (pushRes.ok) {
+                    lastSyncTime = new Date().toLocaleTimeString('id-ID');
+                    updateSupabaseStatusUI(true, `Tersinkron (${lastSyncTime})`);
+                    if (!silent) showToast('Sinkronisasi Cloud Supabase berhasil!', 'success');
+                } else {
+                    updateSupabaseStatusUI(false, 'Gagal Push Cloud');
+                    if (!silent) showToast(`Gagal mengirim data ke Cloud (${pushRes.status}).`, 'warning');
+                }
             } catch (e) {
+                console.warn('syncSupabaseAutoMerge error:', e);
                 updateSupabaseStatusUI(false, 'Gagal Sinkron');
                 if (!silent) showToast('Gagal terhubung ke Cloud Supabase.', 'error');
             }
@@ -12938,6 +13035,10 @@
                 if (typeof resetKasInputForm === 'function' && !document.querySelector('#kas-input-tbody tr')) resetKasInputForm();
                 if (typeof resetUpdateMassalForm === 'function' && !document.querySelector('#um-input-tbody tr')) resetUpdateMassalForm();
                 if (typeof updateSupabaseStatusUI === 'function') updateSupabaseStatusUI(false);
+                // Tarik data terbaru dari Cloud Supabase otomatis saat aplikasi dibuka (khususnya di HP)
+                setTimeout(() => {
+                    if (typeof syncSupabaseAutoMerge === 'function') syncSupabaseAutoMerge(true);
+                }, 800);
             } catch (err) {
                 console.error('bootMustaqimERP error:', err);
             }

@@ -2410,6 +2410,8 @@
                             <p class="text-xs text-emerald-200">Lembur otomatis jika durasi kerja &gt; 9 jam 30 menit dan tidak sedang piket</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-gudang-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('gudang', this)">
+                            <button type="button" onclick="document.getElementById('abs-gudang-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModalGudang()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiGudang()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiGudangExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -2465,6 +2467,8 @@
                             <p class="text-xs text-pink-200">Catat jam kerja, lembur, pendapatan live, ibadah harian, dan absen wajah</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-live-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('live', this)">
+                            <button type="button" onclick="document.getElementById('abs-live-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModal()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiLive()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiLiveExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -2520,6 +2524,8 @@
                             <p class="text-xs text-fuchsia-200">Lembur otomatis jika durasi kerja &gt; 9 jam 30 menit dan tidak sedang piket</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-medsos-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('medsos', this)">
+                            <button type="button" onclick="document.getElementById('abs-medsos-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModalMedsos()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiMedsos()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiMedsosExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -2575,6 +2581,8 @@
                             <p class="text-xs text-amber-200">Lembur otomatis jika durasi kerja &gt; 9 jam 30 menit dan tidak sedang piket</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-mp-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('mp', this)">
+                            <button type="button" onclick="document.getElementById('abs-mp-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModalMp()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiMp()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiMpExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -2630,6 +2638,8 @@
                             <p class="text-xs text-cyan-200">Lembur otomatis jika durasi kerja &gt; 9 jam 30 menit dan tidak sedang piket</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-packing-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('packing', this)">
+                            <button type="button" onclick="document.getElementById('abs-packing-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModalPacking()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiPacking()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiPackingExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -2685,6 +2695,8 @@
                             <p class="text-xs text-indigo-200">Lembur otomatis jika durasi kerja &gt; 9 jam 30 menit dan tidak sedang piket</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <input type="file" id="abs-proses-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importAbsensiExcel('proses', this)">
+                            <button type="button" onclick="document.getElementById('abs-proses-import-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="openFaceAttendanceModalProses()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">📸 Absen Wajah</button>
                             <button type="button" onclick="printAbsensiProses()" class="px-4 py-2 rounded-full bg-blue-500 hover:bg-blue-400 text-white font-extrabold text-xs shadow">🖨 Print / PDF</button>
                             <button type="button" onclick="exportAbsensiProsesExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
@@ -10741,6 +10753,123 @@
             downloadExcelXLSX(`absensi-marketing-medsos-${bln}.xlsx`, 'Absensi Marketing Medsos', rows);
         }
         window.exportAbsensiMedsosExcel = exportAbsensiMedsosExcel;
+
+        // ==================== IMPORT EXCEL ABSENSI (SEMUA DIVISI) ====================
+        function importAbsensiExcel(division, inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel (SheetJS) belum termuat.', 'error');
+                inputEl.value = '';
+                return;
+            }
+
+            const map = {
+                live: { getStore: getAbsensiLiveStore, saveStore: saveAbsensiLiveStore, getKey: getAbsLiveKey, render: renderAbsensiLiveTable, isLive: true, label: 'Marketing Live' },
+                proses: { getStore: getAbsensiProsesStore, saveStore: saveAbsensiProsesStore, getKey: getAbsProsesKey, render: renderAbsensiProsesTable, isLive: false, label: 'Proses' },
+                packing: { getStore: getAbsensiPackingStore, saveStore: saveAbsensiPackingStore, getKey: getAbsPackingKey, render: renderAbsensiPackingTable, isLive: false, label: 'Packing' },
+                mp: { getStore: getAbsensiMpStore, saveStore: saveAbsensiMpStore, getKey: getAbsMpKey, render: renderAbsensiMpTable, isLive: false, label: 'Marketing MP' },
+                gudang: { getStore: getAbsensiGudangStore, saveStore: saveAbsensiGudangStore, getKey: getAbsGudangKey, render: renderAbsensiGudangTable, isLive: false, label: 'Gudang & Display' },
+                medsos: { getStore: getAbsensiMedsosStore, saveStore: saveAbsensiMedsosStore, getKey: getAbsMedsosKey, render: renderAbsensiMedsosTable, isLive: false, label: 'Marketing Medsos' }
+            };
+            const cfg = map[division];
+            if (!cfg) {
+                inputEl.value = '';
+                return;
+            }
+
+            const toBool = (v) => {
+                const s = String(v ?? '').trim().toLowerCase();
+                return ['ya', 'y', 'yes', '1', 'true', '✓', '✔', 'v', 'x'].includes(s);
+            };
+            const toTime = (v) => {
+                if (typeof v === 'number' && v >= 0 && v < 1) {
+                    const totalMin = Math.round(v * 24 * 60);
+                    const hh = String(Math.floor(totalMin / 60) % 24).padStart(2, '0');
+                    const mm = String(totalMin % 60).padStart(2, '0');
+                    return `${hh}:${mm}`;
+                }
+                const s = String(v ?? '').trim();
+                const m = s.match(/^(\d{1,2})[:.](\d{2})/);
+                if (!m) return '';
+                return `${String(Math.min(23, Number(m[1]))).padStart(2, '0')}:${String(Math.min(59, Number(m[2]))).padStart(2, '0')}`;
+            };
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+
+                    const store = cfg.getStore();
+                    const key = cfg.getKey();
+                    if (!store[key]) store[key] = {};
+                    let imported = 0;
+
+                    for (let i = 0; i < rows.length; i++) {
+                        const r = Array.isArray(rows[i]) ? rows[i] : [];
+                        const day = Number(String(r[0] ?? '').trim());
+                        if (!Number.isInteger(day) || day < 1 || day > 31) continue;
+
+                        if (!store[key][day]) store[key][day] = {};
+                        const target = store[key][day];
+
+                        if (cfg.isLive) {
+                            const masukRaw = String(r[1] ?? '').trim();
+                            if (masukRaw) target.masuk = masukRaw.toLowerCase() === 'tidak' ? 'Tidak' : 'Ya';
+                            const jm = toTime(r[2]); if (jm) target.jamMulai = jm;
+                            const js = toTime(r[3]); if (js) target.jamSelesai = js;
+                            const pend = Number(String(r[4] ?? '').replace(/[^\d.-]/g, ''));
+                            if (pend > 0) target.pendapatan = Math.round(pend);
+                            const lm = toTime(r[5]); if (lm) target.lemburMulai = lm;
+                            const ls = toTime(r[6]); if (ls) target.lemburSelesai = ls;
+                            const pendL = Number(String(r[7] ?? '').replace(/[^\d.-]/g, ''));
+                            if (pendL > 0) target.pendapatanLembur = Math.round(pendL);
+                            target.sakit = toBool(r[8]);
+                            target.izin = toBool(r[9]);
+                            target.alpa = toBool(r[10]);
+                            target.lain = toBool(r[11]);
+                            target.ketIzin = String(r[12] ?? '').trim();
+                            target.qiyam = toBool(r[13]);
+                            target.dhuha = toBool(r[14]);
+                            target.quran = toBool(r[15]);
+                            target.kajian = toBool(r[16]);
+                        } else {
+                            const masukRaw = String(r[1] ?? '').trim();
+                            if (masukRaw) target.masuk = masukRaw.toLowerCase() === 'tidak' ? 'Tidak' : 'Ya';
+                            const jm = toTime(r[2]); if (jm) target.jamMasuk = jm;
+                            const jk = toTime(r[3]); if (jk) target.jamKeluar = jk;
+                            if (jm && !masukRaw) target.masuk = 'Ya';
+                            target.piketPagi = toBool(r[5]);
+                            target.piketMalam = toBool(r[6]);
+                            target.ketPiket = String(r[7] ?? '').trim();
+                            target.sakit = toBool(r[8]);
+                            target.izin = toBool(r[9]);
+                            target.alpa = toBool(r[10]);
+                            target.lain = toBool(r[11]);
+                            target.ketIzin = String(r[12] ?? '').trim();
+                            target.qiyam = toBool(r[13]);
+                            target.dhuha = toBool(r[14]);
+                            target.quran = toBool(r[15]);
+                            target.kajian = toBool(r[16]);
+                        }
+                        imported++;
+                    }
+
+                    cfg.saveStore(store);
+                    cfg.render();
+                    showToast(`✅ ${imported} hari absensi (${cfg.label}) berhasil diimpor dari Excel!`, 'success');
+                } catch (err) {
+                    showToast('Gagal membaca file Excel absensi.', 'error');
+                } finally {
+                    inputEl.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        window.importAbsensiExcel = importAbsensiExcel;
 
         // ==================== REKAP ABSENSI KEHADIRAN KARYAWAN (SEMUA DIVISI) ====================
         function showAllRekapAbsensi() {

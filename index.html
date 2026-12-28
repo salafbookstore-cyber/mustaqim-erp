@@ -12643,35 +12643,53 @@
                 const localUpdatedAt = Number(settingsUpdatedAt) || 0;
 
                 if (remotePayload && typeof remotePayload === 'object') {
-                    const mergeById = (localArr, remoteArr) => {
+                    // Gabungkan daftar deletedIds lokal & remote agar item yang sudah dihapus tidak pernah muncul kembali
+                    if (remotePayload.deletedIds && typeof remotePayload.deletedIds === 'object') {
+                        Object.keys(remotePayload.deletedIds).forEach(k => {
+                            const localDel = Array.isArray(deletedIds[k]) ? deletedIds[k] : [];
+                            const remoteDel = Array.isArray(remotePayload.deletedIds[k]) ? remotePayload.deletedIds[k] : [];
+                            deletedIds[k] = Array.from(new Set([...localDel, ...remoteDel]));
+                        });
+                    }
+
+                    const mergeById = (localArr, remoteArr, collectionKey) => {
+                        const deletedSet = new Set(
+                            Array.isArray(deletedIds?.[collectionKey])
+                                ? deletedIds[collectionKey].map(id => String(id))
+                                : []
+                        );
                         const map = new Map();
                         (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
-                            if (item && item.id) map.set(String(item.id), item);
+                            if (item && item.id && !deletedSet.has(String(item.id))) {
+                                map.set(String(item.id), item);
+                            }
                         });
                         (Array.isArray(localArr) ? localArr : []).forEach(item => {
-                            if (item && item.id) map.set(String(item.id), item);
+                            if (item && item.id && !deletedSet.has(String(item.id))) {
+                                map.set(String(item.id), item);
+                            }
                         });
                         return Array.from(map.values());
                     };
 
-                    if (Array.isArray(remotePayload.masterItems)) masterItems = mergeById(masterItems, remotePayload.masterItems);
-                    if (Array.isArray(remotePayload.penjualanList)) penjualanList = mergeById(penjualanList, remotePayload.penjualanList);
-                    if (Array.isArray(remotePayload.kulakanList)) kulakanList = mergeById(kulakanList, remotePayload.kulakanList);
-                    if (Array.isArray(remotePayload.pencairanList)) pencairanList = mergeById(pencairanList, remotePayload.pencairanList);
-                    if (Array.isArray(remotePayload.returList)) returList = mergeById(returList, remotePayload.returList);
-                    if (Array.isArray(remotePayload.savedHargaList)) savedHargaList = mergeById(savedHargaList, remotePayload.savedHargaList);
-                    if (Array.isArray(remotePayload.priceMatchingList)) priceMatchingList = mergeById(priceMatchingList, remotePayload.priceMatchingList);
-                    if (Array.isArray(remotePayload.kasList)) kasList = mergeById(kasList, remotePayload.kasList);
-                    if (Array.isArray(remotePayload.kasbonList)) kasbonList = mergeById(kasbonList, remotePayload.kasbonList);
-                    if (Array.isArray(remotePayload.payrollList)) payrollList = mergeById(payrollList, remotePayload.payrollList);
-                    if (Array.isArray(remotePayload.konsinyasiList)) konsinyasiList = mergeById(konsinyasiList, remotePayload.konsinyasiList);
-                    if (Array.isArray(remotePayload.returSupplierList)) returSupplierList = mergeById(returSupplierList, remotePayload.returSupplierList);
-                    if (Array.isArray(remotePayload.gudangMutasiList)) gudangMutasiList = mergeById(gudangMutasiList, remotePayload.gudangMutasiList);
-                    if (Array.isArray(remotePayload.asetTetapList)) asetTetapList = mergeById(asetTetapList, remotePayload.asetTetapList);
-                    if (Array.isArray(remotePayload.penerbitMasters)) penerbitMasters = mergeById(penerbitMasters, remotePayload.penerbitMasters);
-                    if (Array.isArray(remotePayload.memberMasters)) memberMasters = mergeById(memberMasters, remotePayload.memberMasters);
-                    if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters);
-                    if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts);
+                    if (Array.isArray(remotePayload.masterItems)) masterItems = mergeById(masterItems, remotePayload.masterItems, 'masterItems');
+                    if (Array.isArray(remotePayload.penjualanList)) penjualanList = mergeById(penjualanList, remotePayload.penjualanList, 'penjualanList');
+                    if (Array.isArray(remotePayload.kulakanList)) kulakanList = mergeById(kulakanList, remotePayload.kulakanList, 'kulakanList');
+                    if (Array.isArray(remotePayload.pencairanList)) pencairanList = mergeById(pencairanList, remotePayload.pencairanList, 'pencairanList');
+                    if (Array.isArray(remotePayload.returList)) returList = mergeById(returList, remotePayload.returList, 'returList');
+                    if (Array.isArray(remotePayload.savedHargaList)) savedHargaList = mergeById(savedHargaList, remotePayload.savedHargaList, 'savedHargaList');
+                    if (Array.isArray(remotePayload.priceMatchingList)) priceMatchingList = mergeById(priceMatchingList, remotePayload.priceMatchingList, 'priceMatchingList');
+                    if (Array.isArray(remotePayload.kasList)) kasList = mergeById(kasList, remotePayload.kasList, 'kasList');
+                    if (Array.isArray(remotePayload.kasbonList)) kasbonList = mergeById(kasbonList, remotePayload.kasbonList, 'kasbonList');
+                    if (Array.isArray(remotePayload.payrollList)) payrollList = mergeById(payrollList, remotePayload.payrollList, 'payrollList');
+                    if (Array.isArray(remotePayload.konsinyasiList)) konsinyasiList = mergeById(konsinyasiList, remotePayload.konsinyasiList, 'konsinyasiList');
+                    if (Array.isArray(remotePayload.returSupplierList)) returSupplierList = mergeById(returSupplierList, remotePayload.returSupplierList, 'returSupplierList');
+                    if (Array.isArray(remotePayload.gudangMutasiList)) gudangMutasiList = mergeById(gudangMutasiList, remotePayload.gudangMutasiList, 'gudangMutasiList');
+                    if (Array.isArray(remotePayload.asetTetapList)) asetTetapList = mergeById(asetTetapList, remotePayload.asetTetapList, 'asetTetapList');
+                    if (Array.isArray(remotePayload.penerbitMasters)) penerbitMasters = mergeById(penerbitMasters, remotePayload.penerbitMasters, 'penerbitMasters');
+                    if (Array.isArray(remotePayload.memberMasters)) memberMasters = mergeById(memberMasters, remotePayload.memberMasters, 'memberMasters');
+                    if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters');
+                    if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts, 'userAccounts');
 
                     if ((Number(remotePayload.settingsUpdatedAt) || remoteTime) >= localUpdatedAt) {
                         if (Array.isArray(remotePayload.stores) && remotePayload.stores.length) stores = remotePayload.stores;

@@ -4455,6 +4455,7 @@
         let userAccounts = [];
         let gsheetsUrl = '';
         let autoSyncTimer = null;
+        let autoPullIntervalTimer = null;
         let currentLoggedInUser = null;
         let financeUnlocked = false;
         let pendingProtectedTab = 'tab-keuangan-kas';
@@ -5371,7 +5372,7 @@
         const SUPABASE_CONFIG_KEY = 'mustaqim_supabase_config_v1';
         const BRANDING_CONFIG_KEY = 'mustaqim_branding_config_v1';
         const DEFAULT_SB_URL = 'https://jljzoyqzqzqzqzqzqzqz.supabase.co';
-        const DEFAULT_SB_KEY = '';
+        const DEFAULT_SB_KEY = 'sb_publishable_replace_with_your_key';
 
         function getSupabaseConfig() {
             try {
@@ -14620,6 +14621,14 @@
                     setTimeout(() => {
                         syncSupabaseAutoMerge(true);
                     }, 800);
+
+                    if (autoPullIntervalTimer) clearInterval(autoPullIntervalTimer);
+                    autoPullIntervalTimer = setInterval(() => {
+                        if (document.hidden) return;
+                        const activeTag = document.activeElement?.tagName || '';
+                        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+                        syncSupabaseAutoMerge(true);
+                    }, 30000);
                 }
             } catch (err) {
                 console.warn('bootMustaqimERP error:', err);

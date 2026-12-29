@@ -542,7 +542,7 @@
 
             <!-- PANEL 3: INPUT KODE AKTIVASI DARI OWNER -->
             <div id="auth-panel-activate" class="hidden space-y-4">
-                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
                     Sudah mendaftar dan menerima <strong>Kode Aktivasi Approval</strong> dari Owner (<strong>ekomustaqiim@gmail.com</strong> / WA <strong>081210106191</strong>)? Masukkan email dan kode aktivasi Anda di bawah ini:
                 </div>
                 <div>
@@ -759,6 +759,7 @@
                         <span>👥 Data Member</span>
                         <span id="badge-member" class="px-2 py-0.5 rounded-full bg-teal-500/25 text-teal-200 text-[10px] font-black">0</span>
                     </button>
+                    <button type="button" data-nav="tab-master-rekening" onclick="switchTab('tab-master-rekening')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-amber-200 hover:bg-amber-400/15 flex items-center gap-2">🏦 Data Rekening</button>
                     <button type="button" data-nav="tab-master-karyawan" onclick="switchTab('tab-master-karyawan')" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-pink-200 hover:bg-pink-400/15 flex items-center justify-between">
                         <span>👤 Daftar Nama Karyawan</span>
                         <span id="badge-karyawan" class="px-2 py-0.5 rounded-full bg-pink-500/25 text-pink-200 text-[10px] font-black">0</span>
@@ -1294,8 +1295,8 @@
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Pembeli / Member</label>
-                                        <input type="text" id="wa-customer-name" list="member-datalist" placeholder="Cari member..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">ID / Nama Member</label>
+                                        <input type="text" id="wa-customer-name" list="member-datalist" oninput="applyWaMemberAutofill(this.value, false)" onchange="applyWaMemberAutofill(this.value, true)" placeholder="Ketik ID (TBJ0001) / Nama..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold uppercase">
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1357,6 +1358,16 @@
 
                         <details class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
                             <summary class="cursor-pointer font-extrabold text-slate-800">⚙️ Pengaturan Rekening &amp; Footer Nota WA</summary>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3 bg-white p-3 rounded-xl border border-slate-200">
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Pilih Preset Bank 1</label>
+                                    <select id="wa-bank1-preset" onchange="applyWaBankPreset(1, this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Pilih Preset Bank 2</label>
+                                    <select id="wa-bank2-preset" onchange="applyWaBankPreset(2, this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-xs"></select>
+                                </div>
+                            </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3">
                                 <input type="text" id="wa-bank1-name" onchange="saveWaFooterConfig()" placeholder="Bank 1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
                                 <input type="text" id="wa-bank1-no" onchange="saveWaFooterConfig()" placeholder="No. Rek 1" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold">
@@ -3437,15 +3448,46 @@
                                         <th class="px-4 py-3 w-12">NO</th>
                                         <th class="px-4 py-3">ID MEMBER</th>
                                         <th class="px-4 py-3">NAMA MEMBER</th>
+                                        <th class="px-4 py-3 text-center">LEVEL</th>
                                         <th class="px-4 py-3">ALAMAT</th>
                                         <th class="px-4 py-3">NO. HP</th>
                                         <th class="px-4 py-3">EMAIL</th>
                                         <th class="px-4 py-3">JOIN DATE</th>
                                         <th class="px-4 py-3 text-right">TOTAL ORDER</th>
-                                        <th class="px-4 py-3 w-12">AKSI</th>
+                                        <th class="px-4 py-3 text-center">AKSI</th>
                                     </tr>
                                 </thead>
                                 <tbody id="member-master-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB: MASTER — DATA REKENING ==================== -->
+            <section id="tab-master-rekening" class="tab-panel space-y-4">
+                <div class="bg-white rounded-3xl shadow-sm border border-amber-200 overflow-hidden">
+                    <div class="bg-gradient-to-r from-[#0f214d] via-amber-900 to-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">🏦 DATA REKENING BANK &amp; E-WALLET</h2>
+                            <p class="text-xs text-amber-200">Kelola daftar rekening untuk ditampilkan di pilihan nota INPUT PENJUALAN WA - OFFLINE</p>
+                        </div>
+                        <button type="button" onclick="openModal('modal-add-rekening')" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">+ Tambah Rekening</button>
+                    </div>
+                    <div class="p-4 sm:p-6 space-y-4 text-xs">
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead class="bg-slate-100 text-slate-700 font-extrabold uppercase border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3 w-12 text-center">NO</th>
+                                        <th class="px-4 py-3">BANK / E-WALLET</th>
+                                        <th class="px-4 py-3">NO. REKENING</th>
+                                        <th class="px-4 py-3">ATAS NAMA</th>
+                                        <th class="px-4 py-3">CABANG / KETERANGAN</th>
+                                        <th class="px-4 py-3 text-center">AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rekening-master-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
                             </table>
                         </div>
                     </div>
@@ -3607,8 +3649,84 @@
                         </div>
 
                         <div id="backup-summary-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                        <!-- Mode Demo Terisolasi & Checklist Onboarding (Poin 3) -->
+                        <div id="demo-onboarding-panel" class="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-xs font-black text-slate-900 uppercase flex items-center gap-1.5">
+                                        <span>🧪</span><span>MODE DEMO TERISOLASI &amp; ONBOARDING</span>
+                                    </h3>
+                                    <p id="demo-mode-status" class="text-[11px] text-slate-600 font-semibold">Status: Mode Produksi (Auto-Sync Supabase aktif)</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="toggleDemoMode(true)" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow transition">▶ Muat Data Contoh</button>
+                                    <button type="button" onclick="toggleDemoMode(false)" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-extrabold text-[11px] transition">↩ Keluar Demo</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] font-bold text-slate-700">
+                                <div class="p-2.5 rounded-xl bg-white border border-indigo-100">1. Isi Profil Bisnis &amp; Rekening</div>
+                                <div class="p-2.5 rounded-xl bg-white border border-indigo-100">2. Tambah Toko &amp; Tarif Admin</div>
+                                <div class="p-2.5 rounded-xl bg-white border border-indigo-100">3. Import / Input Master Barang</div>
+                                <div class="p-2.5 rounded-xl bg-white border border-indigo-100">4. Tes Sync &amp; Backup .JSON</div>
+                            </div>
+                        </div>
+
+                        <!-- Profil Bisnis / White-Label Branding -->
+                        <div class="p-5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-black text-slate-900 uppercase flex items-center gap-1.5">
+                                    <span>🏷️</span><span>PROFIL BISNIS / WHITE-LABEL BRANDING</span>
+                                </h3>
+                                <button type="button" onclick="resetBrandingConfig()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-extrabold text-[11px] hover:bg-amber-100 transition">↺ Reset Default</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                <div>
+                                    <label for="brand-app-name" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Aplikasi / ERP</label>
+                                    <input type="text" id="brand-app-name" placeholder="MUSTAQIM ERP" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="brand-tagline" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tagline / Subtitle</label>
+                                    <input type="text" id="brand-tagline" placeholder="Profesional Accounting ERP" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="brand-owner-email" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Email Owner</label>
+                                    <input type="email" id="brand-owner-email" placeholder="ekomustaqiim@gmail.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-blue-700 outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="brand-owner-wa" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. WA Owner</label>
+                                    <input type="text" id="brand-owner-wa" placeholder="081210106191" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-amber-500">
+                                </div>
+                                <div class="sm:col-span-2 lg:col-span-3">
+                                    <label for="brand-store-address" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Alamat Default Nota WA / Pengirim</label>
+                                    <input type="text" id="brand-store-address" placeholder="Alamat toko / gudang..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 outline-none focus:border-amber-500">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="button" onclick="saveBrandingConfig()" class="w-full px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow transition">💾 Simpan Branding</button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="openModal('modal-pricelist')" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow transition">📑 Cetak Pricelist</button>
+                            <button type="button" onclick="copySupabaseRlsSql()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold shadow transition">🛡️ Salin SQL RLS Supabase</button>
+                        </div>
+
+                        <!-- Arsip Tahunan Otomatis -->
+                        <div class="p-5 rounded-2xl bg-rose-50/50 border border-rose-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-xs font-black text-slate-900 uppercase flex items-center gap-1.5">
+                                        <span>🗄️</span><span>ARSIP TAHUNAN OTOMATIS (OPTIMASI DATA BESAR)</span>
+                                    </h3>
+                                    <p class="text-[11px] text-slate-600">Unduh arsip transaksi tahun lalu ke file .JSON terlebih dahulu, lalu bersihkan data aktif agar aplikasi tetap ringan.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select id="archive-year-select" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-rose-600"></select>
+                                    <button type="button" onclick="downloadArchiveYearJSON()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow transition">⬇ Download Arsip</button>
+                                    <button type="button" onclick="purgeArchivedYearData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold shadow transition">🧹 Arsipkan &amp; Bersihkan</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -3785,6 +3903,15 @@
                     <label class="block font-extrabold text-slate-700 mb-1">Join Date</label>
                     <input type="date" id="new-mem-join" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
                 </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Level Member</label>
+                    <select id="new-mem-level" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <option value="Umum">Umum</option>
+                        <option value="Reseller" selected>Reseller</option>
+                        <option value="Agen">Agen</option>
+                        <option value="Distributor">Distributor</option>
+                    </select>
+                </div>
                 <div class="sm:col-span-2">
                     <label class="block font-extrabold text-slate-700 mb-1">Nama Member</label>
                     <input type="text" id="new-mem-nama" placeholder="Contoh: Ahmad Fauzi" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
@@ -3809,6 +3936,60 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: EDIT MEMBER ==================== -->
+    <div id="modal-edit-member" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-black text-slate-900 uppercase">✏️ Edit Data Member</h3>
+                <button type="button" onclick="closeModal('modal-edit-member')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <input type="hidden" id="edit-mem-id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">ID Member</label>
+                    <input type="text" id="edit-mem-id-code" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Level Member</label>
+                    <select id="edit-mem-level" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <option value="Umum">Umum</option>
+                        <option value="Reseller">Reseller</option>
+                        <option value="Agen">Agen</option>
+                        <option value="Distributor">Distributor</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-extrabold text-slate-700 mb-1">Nama Member</label>
+                    <input type="text" id="edit-mem-nama" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block font-extrabold text-slate-700 mb-1">Alamat</label>
+                    <input type="text" id="edit-mem-alamat" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">No. HP</label>
+                    <input type="text" id="edit-mem-hp" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">E-mail</label>
+                    <input type="email" id="edit-mem-email" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Join Date</label>
+                    <input type="date" id="edit-mem-join" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Total Order Manual (Rp)</label>
+                    <input type="text" id="edit-mem-order" oninput="formatNumericInput(this)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-right">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-member')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-xs">Batal</button>
+                <button type="button" onclick="saveEditedMember()" class="px-5 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-extrabold text-xs shadow">💾 Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: TAMBAH NAMA TOKO ==================== -->
     <div id="modal-add-store" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
@@ -3825,6 +4006,10 @@
             <div class="space-y-2 text-xs">
                 <label class="block font-extrabold text-slate-700">Nama Toko Baru</label>
                 <input type="text" id="new-store-name-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); saveNewStoreFromModal();}" placeholder="Contoh: Toko Buku Barokah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-amber-500">
+                <label class="block font-extrabold text-slate-700 pt-1">Alamat Toko</label>
+                <input type="text" id="new-store-address-input" placeholder="Alamat toko / gudang..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold outline-none focus:border-amber-500">
+                <label class="block font-extrabold text-slate-700 pt-1">No. HP / WA Toko</label>
+                <input type="text" id="new-store-phone-input" placeholder="0812xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold outline-none focus:border-amber-500">
             </div>
             <div class="flex justify-end gap-2 pt-1">
                 <button type="button" onclick="closeModal('modal-add-store')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs">Batal</button>
@@ -3863,6 +4048,91 @@
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 shrink-0">
                 <button type="button" onclick="closeModal('modal-account-permissions')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs">Batal</button>
                 <button type="button" onclick="saveAccountPermissionsFromModal()" class="px-5 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-extrabold text-xs shadow">💾 Simpan Hak Akses</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT AKUN & GANTI PASSWORD ==================== -->
+    <div id="modal-edit-account" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center text-lg font-black">✏️</span>
+                    <div>
+                        <h3 class="text-base font-black text-slate-900 uppercase">Edit Akun &amp; Password</h3>
+                        <p class="text-[11px] text-slate-500">Ubah nama, email, no. WA, role, atau ganti password</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('modal-edit-account')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <input type="hidden" id="edit-acc-id">
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-extrabold text-slate-700 uppercase mb-1">Nama Lengkap / Toko</label>
+                    <input type="text" id="edit-acc-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 outline-none focus:border-blue-600">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 uppercase mb-1">Email Login</label>
+                    <input type="email" id="edit-acc-email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-blue-700 outline-none focus:border-blue-600">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 uppercase mb-1">No. WhatsApp</label>
+                    <input type="tel" id="edit-acc-wa" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 outline-none focus:border-blue-600">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 uppercase mb-1">Role / Preset Akses</label>
+                    <select id="edit-acc-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900 outline-none focus:border-blue-600">
+                        <option value="owner">Owner (Semua Menu)</option>
+                        <option value="finance">Keuangan &amp; Akuntansi</option>
+                        <option value="warehouse">Admin Gudang</option>
+                        <option value="cashier">Kasir / CS</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 uppercase mb-1">Password Baru (Opsional)</label>
+                    <div class="relative">
+                        <input type="password" id="edit-acc-password" placeholder="Kosongkan jika tidak diganti..." class="w-full px-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 outline-none focus:border-blue-600">
+                        <button type="button" onclick="togglePasswordVisibility('edit-acc-password', this)" title="Tampilkan / Sembunyikan Password" aria-label="Tampilkan Password" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-500 hover:text-blue-700 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-edit-account')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-xs">Batal</button>
+                <button type="button" onclick="saveEditedAccount()" class="px-5 py-2 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-extrabold text-xs shadow">💾 Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH REKENING ==================== -->
+    <div id="modal-add-rekening" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-black text-slate-900 uppercase">🏦 Tambah Data Rekening</h3>
+                <button type="button" onclick="closeModal('modal-add-rekening')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Nama Bank / E-Wallet</label>
+                    <input type="text" id="new-rek-bank" placeholder="Contoh: BSI / BRI / BCA / Mandiri" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold uppercase">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">No. Rekening</label>
+                    <input type="text" id="new-rek-no" placeholder="Contoh: 7095 401 397" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Atas Nama</label>
+                    <input type="text" id="new-rek-holder" placeholder="Contoh: Eko Mustakim" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                </div>
+                <div>
+                    <label class="block font-extrabold text-slate-700 mb-1">Cabang / Keterangan</label>
+                    <input type="text" id="new-rek-note" placeholder="Opsional..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal('modal-add-rekening')" class="px-4 py-2 rounded-xl bg-slate-100 font-bold text-xs">Batal</button>
+                <button type="button" onclick="saveNewRekeningFromModal()" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Simpan Rekening</button>
             </div>
         </div>
     </div>
@@ -4166,9 +4436,14 @@
         let lastSyncTime = '';
         let settingsUpdatedAt = 0;
         let stores = ['Toko Buku Salaf', 'Raja Buku Islam', 'Mustaqim BookStore'];
+        let storeProfiles = {};
+        let bankAccounts = [
+            { id: 'rek-1', bank: 'BSI', noRek: '7095 401 397', holder: 'Eko Mustakim', note: 'Rekening Utama' },
+            { id: 'rek-2', bank: 'BRI', noRek: '1152 0100 6553 534', holder: 'Eko Mustakim', note: 'Rekening Cadangan' }
+        ];
         let penerbitMasters = [];
         let memberMasters = [
-            { id: 'mem-umum', code: 'UMUM', nama: 'Pembeli Umum', alamat: '-', noHp: '-', email: '-', joinDate: '2026-01-01', manualOrderTotal: 0 }
+            { id: 'mem-umum', code: 'UMUM', nama: 'Pembeli Umum', level: 'Umum', alamat: '-', noHp: '-', email: '-', joinDate: '2026-01-01', manualOrderTotal: 0 }
         ];
         let employeeMasters = [
             { id: 'emp-1', nama: 'Siti Maharani b. Asep Mustopa', jabatan: 'Marketing Live', email: '' }
@@ -4592,6 +4867,33 @@
             }, 250);
         }
 
+        function updateMasterItemPriceDisc(itemId, field, rawVal) {
+            const m = (masterItems || []).find(item => item && item.id === itemId);
+            if (!m) return;
+
+            if (field === 'harga') {
+                const nextHarga = Math.max(0, parseAngka(rawVal));
+                m.harga = nextHarga;
+            } else {
+                const pct = Math.max(0, Math.min(100, Number(String(rawVal || '0').replace(',', '.')) || 0));
+                if (field === 'dis') m.dis = pct;
+                else if (field === 'discUmum') {
+                    m.discUmum = pct;
+                    m.discWeb = pct;
+                } else if (field === 'discReseller') m.discReseller = pct;
+                else if (field === 'discAgen') m.discAgen = pct;
+                else if (field === 'discDistributor') m.discDistributor = pct;
+            }
+
+            rebuildMasterIndex();
+            recordAuditLog('EDIT_MASTER_HARGA', `${m.sku || m.judul} — ${field} diperbarui`);
+            saveAllToStorage();
+            renderMasterTable();
+            updateBadgesAndHomeKPI();
+            showToast(`Perubahan ${field} untuk ${m.sku || m.judul} tersimpan.`, 'success');
+        }
+        window.updateMasterItemPriceDisc = updateMasterItemPriceDisc;
+
         function renderMasterTable() {
             const tbody = document.getElementById('master-barang-tbody');
             if (!tbody) return;
@@ -4619,6 +4921,7 @@
                 const discReseller = Number(m.discReseller) || 0;
                 const discAgen = Number(m.discAgen) || 0;
                 const discDistributor = Number(m.discDistributor) || 0;
+                const idEsc = escapeHTML(m.id || '');
 
                 return `
                     <tr class="hover:bg-blue-50/40">
@@ -4626,20 +4929,32 @@
                         <td class="px-3 py-2 font-bold text-slate-700">${escapeHTML(m.penerbit || '-')}</td>
                         <td class="px-3 py-2 font-extrabold text-slate-900">${escapeHTML(m.judul || '-')}</td>
                         <td class="px-3 py-2 text-center font-black ${stok <= 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatRibuan(stok)}</td>
-                        <td class="px-3 py-2 text-right font-bold">Rp ${formatRibuan(hargaAsli)}</td>
-                        <td class="px-3 py-2 text-center font-bold">${discBeli}%</td>
-                        <td class="px-3 py-2 text-right font-black text-blue-800">Rp ${formatRibuan(hppNet)}</td>
-                        <td class="px-3 py-2 text-right font-black text-slate-900">Rp ${formatRibuan(totalAset)}</td>
-                        <td class="px-3 py-2 text-center font-semibold">${formatRibuan(beratGr)}</td>
-                        <td class="px-3 py-2 font-black text-indigo-700">${escapeHTML(m.sku || '-')}</td>
-                        <td class="px-3 py-2 text-center">${discUmum}%</td>
-                        <td class="px-3 py-2 text-right">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discUmum))}</td>
-                        <td class="px-3 py-2 text-center">${discReseller}%</td>
-                        <td class="px-3 py-2 text-right">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discReseller))}</td>
-                        <td class="px-3 py-2 text-center">${discAgen}%</td>
-                        <td class="px-3 py-2 text-right">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discAgen))}</td>
-                        <td class="px-3 py-2 text-center">${discDistributor}%</td>
-                        <td class="px-3 py-2 text-right">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discDistributor))}</td>
+                        <td class="px-2 py-1.5 text-right whitespace-nowrap">
+                            <input type="text" value="${formatRibuan(hargaAsli)}" oninput="formatNumericInput(this)" onchange="updateMasterItemPriceDisc('${idEsc}','harga',this.value)" class="w-24 px-2 py-1 rounded border border-slate-300 bg-white text-right font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" step="0.5" min="0" max="100" value="${discBeli}" onchange="updateMasterItemPriceDisc('${idEsc}','dis',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-3 py-2 text-right font-black text-blue-800 whitespace-nowrap">Rp ${formatRibuan(hppNet)}</td>
+                        <td class="px-3 py-2 text-right font-black text-slate-900 whitespace-nowrap">Rp ${formatRibuan(totalAset)}</td>
+                        <td class="px-3 py-2 text-center font-semibold whitespace-nowrap">${formatRibuan(beratGr)}</td>
+                        <td class="px-3 py-2 font-black text-indigo-700 whitespace-nowrap">${escapeHTML(m.sku || '-')}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" step="0.5" min="0" max="100" value="${discUmum}" onchange="updateMasterItemPriceDisc('${idEsc}','discUmum',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discUmum))}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" step="0.5" min="0" max="100" value="${discReseller}" onchange="updateMasterItemPriceDisc('${idEsc}','discReseller',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discReseller))}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" step="0.5" min="0" max="100" value="${discAgen}" onchange="updateMasterItemPriceDisc('${idEsc}','discAgen',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discAgen))}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" step="0.5" min="0" max="100" value="${discDistributor}" onchange="updateMasterItemPriceDisc('${idEsc}','discDistributor',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap">Rp ${formatRibuan(calcHargaWeb(hargaAsli, discDistributor))}</td>
                     </tr>
                 `;
             }).join('') || '<tr><td colspan="18" class="p-6 text-center text-slate-400 font-bold">Belum ada data barang pada Master Tabel Barang.</td></tr>';
@@ -4927,44 +5242,7 @@
             return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${cls}">${escapeHTML(name)}</span>`;
         }
 
-        function focusNextVerticalInput(nextId) {
-            setTimeout(() => {
-                const nextEl = document.getElementById(nextId);
-                if (nextEl) {
-                    nextEl.focus();
-                    if (typeof nextEl.select === 'function') nextEl.select();
-                }
-            }, 30);
-        }
-
-        // -------------------- PENYIMPANAN & AUTO-SYNC SHEETS --------------------
-        function ensureDefaultAdminRates() {
-            stores.forEach(st => {
-                if (!adminRates[st]) adminRates[st] = {};
-                if (!storeChannels[st]) storeChannels[st] = {};
-                MARKETPLACES.forEach(mp => {
-                    if (typeof storeChannels[st][mp] === 'undefined') {
-                        storeChannels[st][mp] = true;
-                    }
-                    if (!adminRates[st][mp]) {
-                        if (['Umum', 'Reseller', 'Agen', 'Distributor'].includes(mp)) adminRates[st][mp] = { discAff: 0, aff: 0, admin: 0, promo: 0, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
-                        else if (mp === 'Shopee') adminRates[st][mp] = { discAff: 0, aff: 5, admin: 8, promo: 4, ongkir: 0, live: 2, pajak: 0, fixed: 1250, other: 0 };
-                        else if (mp === 'Lazada') adminRates[st][mp] = { discAff: 0, aff: 4, admin: 6, promo: 2, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
-                        else if (mp === 'Tiktok') adminRates[st][mp] = { discAff: 0, aff: 5, admin: 5, promo: 3, ongkir: 0, live: 2, pajak: 0, fixed: 0, other: 0 };
-                        else if (mp === 'Tiktok Tokped') adminRates[st][mp] = { discAff: 0, aff: 4, admin: 5, promo: 2, ongkir: 0, live: 1, pajak: 0, fixed: 0, other: 0 };
-                        else adminRates[st][mp] = { discAff: 0, aff: 2, admin: 6, promo: 2, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
-                    }
-                    if (typeof adminRates[st][mp].discAff === 'undefined') {
-                        adminRates[st][mp].discAff = 0;
-                    }
-                    if (typeof adminRates[st][mp].other === 'undefined') {
-                        adminRates[st][mp].other = 0;
-                    }
-                });
-            });
-        }
-
-        // -------------------- KONEKSI CLOUD SUPABASE (MULTI-KOMPUTER) --------------------
+        const BRANDING_CONFIG_KEY = 'mustaqim_branding_cfg_v1';
         const SB_CONFIG_KEY = 'mustaqim_supabase_cfg_v1';
         const DEFAULT_SB_URL = 'https://gfevispuftdzrmewpsbm.supabase.co';
         const DEFAULT_SB_KEY = 'sb_publishable_js8Id9Ja8sOgtRz_d5u4YQ_HmmYv11n';
@@ -4974,30 +5252,107 @@
                 const raw = localStorage.getItem(SB_CONFIG_KEY);
                 const parsed = raw ? JSON.parse(raw) : {};
                 return {
-                    url: parsed.url || DEFAULT_SB_URL,
-                    key: parsed.key || DEFAULT_SB_KEY
+                    url: String(parsed?.url || DEFAULT_SB_URL).trim(),
+                    key: String(parsed?.key || DEFAULT_SB_KEY).trim()
                 };
             } catch (e) {
                 return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
             }
         }
+        window.getSupabaseConfig = getSupabaseConfig;
 
         function updateSupabaseStatusUI(isConnected, labelText) {
             const badge = document.getElementById('supabase-status-badge');
             const urlInp = document.getElementById('sb-url-input');
             const keyInp = document.getElementById('sb-key-input');
             const cfg = getSupabaseConfig();
-            if (urlInp && !urlInp.value) urlInp.value = cfg.url || 'https://gfevispuftdzrmewpsbm.supabase.co';
+            if (urlInp && !urlInp.value) urlInp.value = cfg.url || DEFAULT_SB_URL;
             if (keyInp && !keyInp.value && cfg.key) keyInp.value = cfg.key;
             if (!badge) return;
             if (isConnected) {
-                badge.className = 'px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-black';
+                badge.className = 'px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-black';
                 badge.textContent = labelText || 'Terhubung ke Cloud';
             } else {
-                badge.className = 'px-3 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-black';
+                badge.className = 'px-3.5 py-1 rounded-full bg-slate-900/90 border border-white/15 text-slate-200 text-[11px] font-black';
                 badge.textContent = labelText || 'Belum Terhubung';
             }
         }
+        window.updateSupabaseStatusUI = updateSupabaseStatusUI;
+
+        const BRANDING_DEFAULTS = {
+            appName: 'MUSTAQIM ERP',
+            tagline: 'Profesional Accounting ERP',
+            ownerEmail: OWNER_EMAIL,
+            ownerWa: OWNER_WA_DISPLAY,
+            storeAddress: 'Alamat : Perumahan Pesona Prima Cikahuripan 6 Blok A10 No. 13 Kel. Cikahuripan, Klapanunggal, Bogor, Jawa Barat 16877 | 0812 1010 6191'
+        };
+
+        function getBrandingConfig() {
+            try {
+                const raw = localStorage.getItem(BRANDING_CONFIG_KEY);
+                return raw ? { ...BRANDING_DEFAULTS, ...JSON.parse(raw) } : { ...BRANDING_DEFAULTS };
+            } catch (e) {
+                return { ...BRANDING_DEFAULTS };
+            }
+        }
+        window.getBrandingConfig = getBrandingConfig;
+
+        function applyBrandingConfigToUI() {
+            const cfg = getBrandingConfig();
+            document.title = `${cfg.appName} — ${cfg.tagline}`;
+
+            const setVal = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && document.activeElement !== el) el.value = val;
+            };
+            setVal('brand-app-name', cfg.appName);
+            setVal('brand-tagline', cfg.tagline);
+            setVal('brand-owner-email', cfg.ownerEmail);
+            setVal('brand-owner-wa', cfg.ownerWa);
+            setVal('brand-store-address', cfg.storeAddress);
+
+            // Update sidebar & login brand text
+            const sidebarBrand = document.querySelector('#app-sidebar .text-base.font-black');
+            if (sidebarBrand) sidebarBrand.textContent = cfg.appName.replace(/\s+ERP$/i, '') || cfg.appName;
+            const sidebarTag = document.querySelector('#app-sidebar p.text-\\[10px\\]');
+            if (sidebarTag) sidebarTag.textContent = cfg.tagline;
+
+            const gateTitle = document.querySelector('#device-gate-overlay h1');
+            if (gateTitle) gateTitle.textContent = cfg.appName;
+            const gateTag = document.querySelector('#device-gate-overlay p.text-xs');
+            if (gateTag) gateTag.textContent = cfg.tagline;
+
+            // Update alamat default nota WA jika kosong atau masih default
+            const addrEl = document.getElementById('wa-store-alamat');
+            if (addrEl && (!addrEl.value.trim() || addrEl.value.includes('Cikahuripan'))) {
+                addrEl.value = cfg.storeAddress;
+            }
+        }
+        window.applyBrandingConfigToUI = applyBrandingConfigToUI;
+
+        function saveBrandingConfig() {
+            const cfg = {
+                appName: String(document.getElementById('brand-app-name')?.value || '').trim() || BRANDING_DEFAULTS.appName,
+                tagline: String(document.getElementById('brand-tagline')?.value || '').trim() || BRANDING_DEFAULTS.tagline,
+                ownerEmail: String(document.getElementById('brand-owner-email')?.value || '').trim() || OWNER_EMAIL,
+                ownerWa: String(document.getElementById('brand-owner-wa')?.value || '').trim() || OWNER_WA_DISPLAY,
+                storeAddress: String(document.getElementById('brand-store-address')?.value || '').trim() || BRANDING_DEFAULTS.storeAddress
+            };
+            try { localStorage.setItem(BRANDING_CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
+            settingsUpdatedAt = Date.now();
+            applyBrandingConfigToUI();
+            recordAuditLog('BRANDING_UPDATE', `${cfg.appName} — ${cfg.ownerEmail}`);
+            saveAllToStorage();
+            showToast('Profil Bisnis / White-Label Branding berhasil disimpan!', 'success');
+        }
+        window.saveBrandingConfig = saveBrandingConfig;
+
+        function resetBrandingConfig() {
+            try { localStorage.removeItem(BRANDING_CONFIG_KEY); } catch (e) {}
+            applyBrandingConfigToUI();
+            showToast('Branding dikembalikan ke default MUSTAQIM ERP.', 'info');
+        }
+        window.resetBrandingConfig = resetBrandingConfig;
 
         function buildErpStatePayload() {
             const trimmedAudit = Array.isArray(auditLogList) ? auditLogList.slice(0, 30) : [];
@@ -5008,6 +5363,17 @@
                     trimmedDeleted[k] = arr.length > 100 ? arr.slice(-100) : arr;
                 });
             }
+            const safeReadStore = (key) => {
+                try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
+            };
+            const attendanceCloud = {
+                live: safeReadStore('mustaqim_absensi_live_v1'),
+                proses: safeReadStore('mustaqim_absensi_proses_v1'),
+                packing: safeReadStore('mustaqim_absensi_packing_v1'),
+                mp: safeReadStore('mustaqim_absensi_mp_v1'),
+                gudang: safeReadStore('mustaqim_absensi_gudang_v1'),
+                medsos: safeReadStore('mustaqim_absensi_medsos_v1')
+            };
             return {
                 masterItems, penjualanList, kulakanList, pencairanList, returList,
                 savedHargaList, priceMatchingList, kasList, kasbonList, payrollList, konsinyasiList, returSupplierList, gudangMutasiList,
@@ -5015,7 +5381,9 @@
                 ppnNsfpMap, asetTetapList, closedPeriods,
                 internalChatMessages: Array.isArray(internalChatMessages) ? internalChatMessages.slice(-200) : [],
                 deletedIds: trimmedDeleted,
-                lastSyncTime, settingsUpdatedAt, stores, penerbitMasters, memberMasters, employeeMasters, adminRates,
+                attendanceCloud,
+                brandingConfig: getBrandingConfig(),
+                lastSyncTime, settingsUpdatedAt, stores, storeProfiles, bankAccounts, penerbitMasters, memberMasters, employeeMasters, adminRates,
                 storeChannels, customChannelFees, userAccounts, gsheetsUrl
             };
         }
@@ -5038,6 +5406,43 @@
                 });
             }
         }
+
+        function ensureDefaultAdminRates() {
+            if (!Array.isArray(stores) || stores.length === 0) {
+                stores = ['Toko Buku Salaf', 'Raja Buku Islam', 'Mustaqim BookStore'];
+            }
+            if (!adminRates || typeof adminRates !== 'object') adminRates = {};
+            if (!storeChannels || typeof storeChannels !== 'object') storeChannels = {};
+
+            const defaultTemplate = (mp) => {
+                if (['Umum', 'Reseller', 'Agen', 'Distributor'].includes(mp)) {
+                    return { discAff: 0, aff: 0, admin: 0, promo: 0, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
+                }
+                if (mp === 'Shopee') return { discAff: 0, aff: 5, admin: 8, promo: 4, ongkir: 0, live: 2, pajak: 0, fixed: 1250, other: 0 };
+                if (mp === 'Lazada') return { discAff: 0, aff: 4, admin: 6, promo: 2, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
+                if (mp === 'Tiktok') return { discAff: 0, aff: 5, admin: 5, promo: 3, ongkir: 0, live: 2, pajak: 0, fixed: 0, other: 0 };
+                if (mp === 'Tiktok Tokped') return { discAff: 0, aff: 4, admin: 5, promo: 2, ongkir: 0, live: 1, pajak: 0, fixed: 0, other: 0 };
+                return { discAff: 0, aff: 2, admin: 6, promo: 2, ongkir: 0, live: 0, pajak: 0, fixed: 0, other: 0 };
+            };
+
+            stores.forEach((st) => {
+                if (!adminRates[st] || typeof adminRates[st] !== 'object') adminRates[st] = {};
+                if (!storeChannels[st] || typeof storeChannels[st] !== 'object') storeChannels[st] = {};
+                MARKETPLACES.forEach((mp) => {
+                    if (typeof storeChannels[st][mp] === 'undefined') storeChannels[st][mp] = true;
+                    if (!adminRates[st][mp] || typeof adminRates[st][mp] !== 'object') {
+                        adminRates[st][mp] = defaultTemplate(mp);
+                    } else {
+                        const base = defaultTemplate(mp);
+                        adminRates[st][mp] = { ...base, ...adminRates[st][mp] };
+                        if (typeof adminRates[st][mp].discAff === 'undefined') {
+                            adminRates[st][mp].discAff = Number(adminRates[st][mp].aff) || 0;
+                        }
+                    }
+                });
+            });
+        }
+        window.ensureDefaultAdminRates = ensureDefaultAdminRates;
 
         function loadAllFromStorage() {
             try {
@@ -5068,6 +5473,8 @@
                     if (typeof d.lastSyncTime === 'string') lastSyncTime = d.lastSyncTime;
                     if (typeof d.settingsUpdatedAt === 'number') settingsUpdatedAt = d.settingsUpdatedAt;
                     if (Array.isArray(d.stores) && d.stores.length) stores = d.stores;
+                    if (d.storeProfiles && typeof d.storeProfiles === 'object') storeProfiles = d.storeProfiles;
+                    if (Array.isArray(d.bankAccounts) && d.bankAccounts.length) bankAccounts = d.bankAccounts;
                     if (Array.isArray(d.penerbitMasters)) penerbitMasters = d.penerbitMasters;
                     if (Array.isArray(d.memberMasters) && d.memberMasters.length) memberMasters = d.memberMasters;
                     if (Array.isArray(d.employeeMasters) && d.employeeMasters.length) employeeMasters = d.employeeMasters;
@@ -5288,6 +5695,7 @@
             else if (tabId === 'tab-master-admin') renderAdminRatesTable();
             else if (tabId === 'tab-master-perusahaan') renderPenerbitMasterTable();
             else if (tabId === 'tab-master-member') renderMemberMasterTable();
+            else if (tabId === 'tab-master-rekening') renderRekeningMasterTable();
             else if (tabId === 'tab-master-karyawan') {
                 syncEmployeesFromApprovedAccounts(false);
                 renderEmployeeMasterTable();
@@ -6274,13 +6682,16 @@
         window.refreshWaInvoiceNumber = refreshWaInvoiceNumber;
 
         function syncWaStoreHeader() {
-            // Mempertahankan alamat toko WA yang ada atau dapat disesuaikan per toko
             const tokoEl = document.getElementById('wa-toko');
             const alamatEl = document.getElementById('wa-store-alamat');
             if (!tokoEl || !alamatEl) return;
-            if (!alamatEl.value.trim()) {
-                alamatEl.value = 'Alamat : Perumahan Pesona Prima Cikahuripan 6 Blok A10 No. 13 Kel. Cikahuripan, Klapanunggal, Bogor, Jawa Barat 16877 | 0812 1010 6191';
-            }
+            const tokoName = String(tokoEl.value || '').trim();
+            const prof = storeProfiles?.[tokoName] || {};
+            const brandAddr = getBrandingConfig().storeAddress;
+            const parts = [];
+            if (prof.alamat) parts.push(prof.alamat.startsWith('Alamat') ? prof.alamat : `Alamat : ${prof.alamat}`);
+            if (prof.noHp) parts.push(prof.noHp);
+            alamatEl.value = parts.length ? parts.join(' | ') : brandAddr;
         }
         window.syncWaStoreHeader = syncWaStoreHeader;
 
@@ -8082,20 +8493,16 @@
             `;
         }
 
-        function toggleStoreChannel(storeIdx, mp) {
-            const st = stores[storeIdx];
-            if (!st) return;
-            if (!storeChannels[st]) storeChannels[st] = {};
-            const current = storeChannels[st][mp] !== false;
-            storeChannels[st][mp] = !current;
+        function updateStoreProfileField(storeName, field, value) {
+            if (!storeName || !field) return;
+            if (!storeProfiles || typeof storeProfiles !== 'object') storeProfiles = {};
+            if (!storeProfiles[storeName]) storeProfiles[storeName] = { alamat: '', noHp: '' };
+            storeProfiles[storeName][field] = String(value || '').trim();
             settingsUpdatedAt = Date.now();
             saveAllToStorage();
-            renderStoreList();
-            if (document.getElementById('harga-toko-select')?.value === st) {
-                renderHitungHargaRows(Boolean(selectedHargaItem));
-            }
-            showToast(`${st} di ${mp}: ${storeChannels[st][mp] ? 'Aktif (✔)' : 'Nonaktif (✘)'}`, 'info');
+            if (document.getElementById('wa-toko')?.value === storeName) syncWaStoreHeader();
         }
+        window.updateStoreProfileField = updateStoreProfileField;
 
         function renderStoreList() {
             const container = document.getElementById('store-list-container');
@@ -8115,6 +8522,8 @@
                             <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-center w-10">NO</th>
                             <th rowspan="2" class="px-4 py-2.5 border border-slate-300 text-left min-w-[190px]">NAMA TOKO</th>
                             <th colspan="${MARKETPLACES.length}" class="px-3 py-2 border border-slate-300 text-center bg-blue-50 text-blue-950">TOKO TERSEBUT ADA DI</th>
+                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[200px]">ALAMAT TOKO</th>
+                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[140px]">NO. HP / WA</th>
                             <th rowspan="2" class="px-2 py-2.5 border border-slate-300 text-center w-12">AKSI</th>
                         </tr>
                         <tr class="bg-slate-50 text-slate-800 font-extrabold text-[11px]">
@@ -8122,7 +8531,10 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 bg-white">
-                        ${stores.map((s, i) => `
+                        ${stores.map((s, i) => {
+                            const prof = storeProfiles?.[s] || {};
+                            const sEnc = encodeURIComponent(s);
+                            return `
                             <tr class="hover:bg-blue-50/30">
                                 <td class="px-3 py-2.5 border border-slate-200 text-center font-bold text-slate-500">${i + 1}</td>
                                 <td class="px-4 py-2.5 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">${escapeHTML(s)}</td>
@@ -8136,30 +8548,39 @@
                                         </td>
                                     `;
                                 }).join('')}
+                                <td class="px-2 py-1.5 border border-slate-200"><input type="text" value="${escapeHTML(prof.alamat || '')}" placeholder="Alamat toko..." onchange="updateStoreProfileField(decodeURIComponent('${sEnc}'),'alamat',this.value)" class="w-full min-w-[180px] px-2 py-1 rounded border border-slate-200 bg-white text-xs font-semibold"></td>
+                                <td class="px-2 py-1.5 border border-slate-200"><input type="text" value="${escapeHTML(prof.noHp || '')}" placeholder="0812..." onchange="updateStoreProfileField(decodeURIComponent('${sEnc}'),'noHp',this.value)" class="w-full min-w-[125px] px-2 py-1 rounded border border-slate-200 bg-white text-xs font-bold text-blue-700"></td>
                                 <td class="px-2 py-2 border border-slate-200 text-center">
-                            <button type="button" onclick="delete storeChannels[stores[${i}]]; stores=stores.filter((_,idx)=>idx!==${i}); settingsUpdatedAt=Date.now(); saveAllToStorage(); populateAllDropdowns(); renderStoreList(); renderAdminRatesTable();" title="Hapus Toko" class="text-rose-500 hover:text-rose-700 font-black px-1">✕</button>
-                        </td>
-                    </tr>
-                `).join('')}
-            </tbody>
-        </table>
-    `;
-}
+                                    <button type="button" onclick="delete storeChannels[stores[${i}]]; delete storeProfiles[stores[${i}]]; stores=stores.filter((_,idx)=>idx!==${i}); settingsUpdatedAt=Date.now(); saveAllToStorage(); populateAllDropdowns(); renderStoreList(); renderAdminRatesTable();" title="Hapus Toko" class="text-rose-500 hover:text-rose-700 font-black px-1">✕</button>
+                                </td>
+                            </tr>
+                        `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
 
         function saveNewStoreFromModal() {
             const inp = document.getElementById('new-store-name-input');
+            const addrInp = document.getElementById('new-store-address-input');
+            const phoneInp = document.getElementById('new-store-phone-input');
             const name = String(inp?.value || '').trim();
             if (!name) {
                 showToast('Masukkan nama toko terlebih dahulu.', 'warning');
                 return;
             }
-            if (!stores.includes(name)) {
-                stores.push(name);
-            }
+            if (!stores.includes(name)) stores.push(name);
             stores.sort((a, b) => String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' }));
+            storeProfiles[name] = {
+                alamat: String(addrInp?.value || '').trim(),
+                noHp: String(phoneInp?.value || '').trim()
+            };
             ensureDefaultAdminRates();
             settingsUpdatedAt = Date.now();
             if (inp) inp.value = '';
+            if (addrInp) addrInp.value = '';
+            if (phoneInp) phoneInp.value = '';
             closeModal('modal-add-store');
             saveAllToStorage();
             populateAllDropdowns();
@@ -8889,17 +9310,16 @@
             let totHarga = 0, totSusut = 0, totNilaiBuku = 0;
 
             tbody.innerHTML = list.map((a, i) => {
-                const harga = Number(a.harga) || 0;
-                const umur = Math.max(1, Number(a.umurBulan) || 48);
-                const susutBln = Math.round(harga / umur);
-                const terpakai = calcBulanTerpakai(a.tanggal);
-                const akumSusut = Math.min(harga, susutBln * terpakai);
+                const harga = Number(a?.harga) || 0;
+                const umur = Math.max(1, Number(a?.umurBulan) || 48);
+                const terpakai = calcBulanTerpakai(a?.tanggal);
+                const susutPerBln = Math.round(harga / umur);
+                const akumSusut = Math.min(harga, susutPerBln * terpakai);
                 const nilaiBuku = Math.max(0, harga - akumSusut);
-
                 totHarga += harga;
                 totSusut += akumSusut;
                 totNilaiBuku += nilaiBuku;
-
+                const idEsc = escapeHTML(a.id || '');
                 return `
                     <tr class="hover:bg-emerald-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
@@ -8907,43 +9327,82 @@
                         <td class="px-4 py-2.5 font-extrabold text-slate-900">${escapeHTML(a.nama || '-')}</td>
                         <td class="px-4 py-2.5 text-right font-bold">Rp ${formatRibuan(harga)}</td>
                         <td class="px-4 py-2.5 text-center font-bold">${umur} bln</td>
-                        <td class="px-4 py-2.5 text-right font-bold text-slate-700">Rp ${formatRibuan(susutBln)}</td>
-                        <td class="px-4 py-2.5 text-center font-bold text-blue-700">${terpakai} bln</td>
+                        <td class="px-4 py-2.5 text-right font-bold text-amber-800">Rp ${formatRibuan(susutPerBln)}</td>
+                        <td class="px-4 py-2.5 text-center font-bold">${terpakai} bln</td>
                         <td class="px-4 py-2.5 text-right font-bold text-rose-600">Rp ${formatRibuan(akumSusut)}</td>
                         <td class="px-4 py-2.5 text-right font-black text-emerald-700">Rp ${formatRibuan(nilaiBuku)}</td>
-                        <td class="px-4 py-2.5 text-center"><button type="button" onclick="deleteAsetTetap('${escapeHTML(a.id)}')" class="text-rose-500 hover:text-rose-700 font-black">✕</button></td>
+                        <td class="px-4 py-2.5 text-center">
+                            <button type="button" onclick="deleteAsetTetap('${idEsc}')" class="text-rose-500 hover:text-rose-700 font-black">✕</button>
+                        </td>
                     </tr>
                 `;
             }).join('') || '<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">Belum ada data aset tetap.</td></tr>';
 
             if (kpiBox) {
                 kpiBox.innerHTML = `
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Total Harga Perolehan</div><div class="text-xl font-black text-slate-900">Rp ${formatRibuan(totHarga)}</div></div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200"><div class="text-[10px] font-extrabold text-slate-500 uppercase">Total Harga Beli</div><div class="text-xl font-black text-slate-900">Rp ${formatRibuan(totHarga)}</div></div>
                     <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200"><div class="text-[10px] font-extrabold text-rose-700 uppercase">Akumulasi Penyusutan</div><div class="text-xl font-black text-rose-700">Rp ${formatRibuan(totSusut)}</div></div>
-                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-extrabold text-emerald-700 uppercase">Total Nilai Buku</div><div class="text-xl font-black text-emerald-800">Rp ${formatRibuan(totNilaiBuku)}</div></div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-extrabold text-emerald-700 uppercase">Nilai Buku Bersih</div><div class="text-xl font-black text-emerald-800">Rp ${formatRibuan(totNilaiBuku)}</div></div>
                 `;
             }
         }
         window.renderAsetTetapTable = renderAsetTetapTable;
 
-        function exportAsetTetapExcel() {
-            const rows = [
-                ['No', 'Tgl Beli', 'Nama Aset', 'Harga Beli', 'Umur (Bln)', 'Susut/Bln', 'Terpakai (Bln)', 'Akum. Susut', 'Nilai Buku'],
-                ...(asetTetapList || []).map((a, i) => {
-                    const harga = Number(a.harga) || 0;
-                    const umur = Math.max(1, Number(a.umurBulan) || 48);
-                    const susutBln = Math.round(harga / umur);
-                    const terpakai = calcBulanTerpakai(a.tanggal);
-                    const akumSusut = Math.min(harga, susutBln * terpakai);
-                    const nilaiBuku = Math.max(0, harga - akumSusut);
-                    return [i + 1, a.tanggal || '-', a.nama || '-', harga, umur, susutBln, terpakai, akumSusut, nilaiBuku];
-                })
-            ];
-            if (typeof downloadExcelXLSX === 'function') {
-                downloadExcelXLSX('aset-tetap.xlsx', 'Aset Tetap', rows);
-            }
+        const DEMO_MODE_KEY = 'mustaqim_demo_mode_v1';
+
+        function isDemoModeActive() {
+            try { return localStorage.getItem(DEMO_MODE_KEY) === '1'; } catch (e) { return false; }
         }
-        window.exportAsetTetapExcel = exportAsetTetapExcel;
+        window.isDemoModeActive = isDemoModeActive;
+
+        function updateDemoModeStatusUI() {
+            const el = document.getElementById('demo-mode-status');
+            if (!el) return;
+            const active = isDemoModeActive();
+            el.textContent = active
+                ? 'Status: MODE DEMO AKTIF (Data terisolasi, Auto-Push Supabase dimatikan)'
+                : 'Status: Mode Produksi (Auto-Sync Supabase aktif)';
+        }
+
+        function toggleDemoMode(enable) {
+            try {
+                if (enable) {
+                    localStorage.setItem(DEMO_MODE_KEY, '1');
+                    if (!Array.isArray(masterItems) || masterItems.length === 0) {
+                        masterItems = [
+                            { id: 'demo-m1', penerbit: 'Darul Haq', sku: 'DEMO01', judul: 'Syarah Kitab Tauhid (Demo)', jum: 18, harga: 120000, dis: 40, discWeb: 20, discUmum: 20, discReseller: 30, discAgen: 35, discDistributor: 40, berat: 450, lokasi: { display: 10, g1: 8, g2: 0, g3: 0 } },
+                            { id: 'demo-m2', penerbit: 'Pustaka Imam Syafii', sku: 'DEMO02', judul: 'Fiqih Sunnah Pilihan (Demo)', jum: 4, harga: 95000, dis: 35, discWeb: 15, discUmum: 15, discReseller: 25, discAgen: 30, discDistributor: 35, berat: 380, lokasi: { display: 4, g1: 0, g2: 0, g3: 0 } }
+                        ];
+                        rebuildMasterIndex();
+                    }
+                    if (!Array.isArray(penjualanList) || penjualanList.length === 0) {
+                        penjualanList = [
+                            { id: 'demo-p1', tanggal: todayISO(), toko: stores[0] || 'Toko Buku Salaf', marketplace: 'Shopee', invoice: 'DEMO-INV-001', sku: 'DEMO01', judul: 'Syarah Kitab Tauhid (Demo)', lokasi: 'display', qty: 2, harga: 96000, total: 192000, hppTotal: 144000 }
+                        ];
+                    }
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                    populateAllDropdowns();
+                    updateBadgesAndHomeKPI();
+                    renderCekStokTable();
+                    showToast('Mode Demo aktif: data contoh dimuat & Auto-Push Supabase dimatikan.', 'info');
+                } else {
+                    localStorage.removeItem(DEMO_MODE_KEY);
+                    showToast('Keluar dari Mode Demo ke Mode Produksi.', 'success');
+                }
+            } catch (e) {}
+            updateDemoModeStatusUI();
+        }
+        window.toggleDemoMode = toggleDemoMode;
+
+        function guardClosedPeriod(dateStr, actionLabel = 'mengubah data') {
+            if (typeof isDateInClosedPeriod === 'function' && isDateInClosedPeriod(dateStr)) {
+                const period = String(dateStr || '').slice(0, 7);
+                showToast(`Periode ${period} sudah dikunci (Tutup Buku). Tidak dapat ${actionLabel}.`, 'warning');
+                return true;
+            }
+            return false;
+        }
+        window.guardClosedPeriod = guardClosedPeriod;
 
         function isDateInClosedPeriod(dateStr) {
             const period = String(dateStr || '').slice(0, 7);
@@ -9232,6 +9691,39 @@
             }) || null;
         }
         window.findMemberByQuery = findMemberByQuery;
+
+        function applyWaMemberAutofill(rawQuery, replaceWithName = false) {
+            const member = findMemberByQuery(rawQuery);
+            if (!member) return;
+
+            const nameInp = document.getElementById('wa-customer-name');
+            const levelSel = document.getElementById('wa-member-type');
+            const hpInp = document.getElementById('wa-customer-hp');
+            const emailInp = document.getElementById('wa-customer-email');
+            const addrInp = document.getElementById('wa-customer-alamat');
+
+            if (nameInp && replaceWithName && member.nama) {
+                nameInp.value = member.nama;
+            }
+            if (levelSel && member.level) {
+                const validLevels = ['Umum', 'Reseller', 'Agen', 'Distributor'];
+                if (validLevels.includes(member.level)) {
+                    levelSel.value = member.level;
+                }
+            }
+            if (hpInp && member.noHp && member.noHp !== '-') {
+                hpInp.value = member.noHp;
+            }
+            if (emailInp && member.email) {
+                emailInp.value = member.email || '-';
+            }
+            if (addrInp && member.alamat && member.alamat !== '-') {
+                addrInp.value = member.alamat;
+            }
+
+            refreshWaRowsPricing();
+        }
+        window.applyWaMemberAutofill = applyWaMemberAutofill;
 
         function addEmployeeMaster() {
             const nama = String(document.getElementById('emp-nama-input')?.value || '').trim();
@@ -9560,12 +10052,14 @@
             const alamat = String(document.getElementById('new-mem-alamat')?.value || '').trim() || '-';
             const noHp = String(document.getElementById('new-mem-hp')?.value || '').trim() || '-';
             const email = String(document.getElementById('new-mem-email')?.value || '').trim() || '-';
+            const level = String(document.getElementById('new-mem-level')?.value || 'Reseller').trim();
 
             if (!Array.isArray(memberMasters)) memberMasters = [];
             memberMasters.push({
                 id: 'mem-' + Date.now(),
                 code,
                 nama,
+                level,
                 alamat,
                 noHp,
                 email,
@@ -9599,6 +10093,58 @@
         }
         window.deleteMemberMaster = deleteMemberMaster;
 
+        function openEditMemberModal(id) {
+            const m = (memberMasters || []).find(item => item && item.id === id);
+            if (!m) return;
+            document.getElementById('edit-mem-id').value = m.id;
+            document.getElementById('edit-mem-id-code').value = m.code || '';
+            document.getElementById('edit-mem-nama').value = m.nama || '';
+            document.getElementById('edit-mem-level').value = m.level || 'Reseller';
+            document.getElementById('edit-mem-alamat').value = m.alamat || '-';
+            document.getElementById('edit-mem-hp').value = m.noHp || '-';
+            document.getElementById('edit-mem-email').value = m.email || '-';
+            document.getElementById('edit-mem-join').value = m.joinDate || todayISO();
+            document.getElementById('edit-mem-order').value = formatRibuan(Number(m.manualOrderTotal) || 0);
+            openModal('modal-edit-member');
+        }
+        window.openEditMemberModal = openEditMemberModal;
+
+        function saveEditedMember() {
+            const id = document.getElementById('edit-mem-id')?.value;
+            const m = (memberMasters || []).find(item => item && item.id === id);
+            if (!m) return;
+
+            const nama = String(document.getElementById('edit-mem-nama')?.value || '').trim();
+            if (!nama) {
+                showToast('Nama member wajib diisi.', 'warning');
+                return;
+            }
+            const code = String(document.getElementById('edit-mem-id-code')?.value || m.code || '').trim().toUpperCase();
+            const level = String(document.getElementById('edit-mem-level')?.value || 'Reseller').trim();
+            const alamat = String(document.getElementById('edit-mem-alamat')?.value || '').trim() || '-';
+            const noHp = String(document.getElementById('edit-mem-hp')?.value || '').trim() || '-';
+            const email = String(document.getElementById('edit-mem-email')?.value || '').trim() || '-';
+            const joinDate = document.getElementById('edit-mem-join')?.value || m.joinDate || todayISO();
+            const manualOrderTotal = Math.max(0, parseAngka(document.getElementById('edit-mem-order')?.value));
+
+            m.code = code || m.code;
+            m.nama = nama;
+            m.level = level;
+            m.alamat = alamat;
+            m.noHp = noHp;
+            m.email = email;
+            m.joinDate = joinDate;
+            m.manualOrderTotal = manualOrderTotal;
+
+            recordAuditLog('EDIT_MEMBER', `${m.code} — ${m.nama} (${m.level})`);
+            saveAllToStorage();
+            populateAllDropdowns();
+            renderMemberMasterTable();
+            closeModal('modal-edit-member');
+            showToast(`Data member "${nama}" berhasil diperbarui!`, 'success');
+        }
+        window.saveEditedMember = saveEditedMember;
+
         function renderMemberMasterTable() {
             const tbody = document.getElementById('member-master-tbody');
             if (!tbody) return;
@@ -9614,7 +10160,7 @@
             const filtered = (memberMasters || []).filter(m => {
                 if (!m) return false;
                 if (!q) return true;
-                const hay = `${m.code || ''} ${m.nama || ''} ${m.noHp || ''} ${m.alamat || ''} ${m.email || ''}`.toLowerCase();
+                const hay = `${m.code || ''} ${m.nama || ''} ${m.level || ''} ${m.noHp || ''} ${m.alamat || ''} ${m.email || ''}`.toLowerCase();
                 return hay.includes(q);
             });
 
@@ -9622,22 +10168,130 @@
                 const nameKey = String(m.nama || '').trim().toLowerCase();
                 const totalOrder = (Number(m.manualOrderTotal) || 0) + (orderTotalsByName[nameKey] || 0);
                 const isUmum = m.id === 'mem-umum';
+                const lvl = m.level || 'Reseller';
+                const lvlBadge = lvl === 'Distributor'
+                    ? 'bg-purple-100 text-purple-800 border-purple-200'
+                    : lvl === 'Agen'
+                        ? 'bg-blue-100 text-blue-800 border-blue-200'
+                        : lvl === 'Reseller'
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200';
+                const idEsc = escapeHTML(m.id);
                 return `
                     <tr class="hover:bg-teal-50/40">
                         <td class="px-4 py-2.5 text-center font-bold text-slate-400">${i + 1}</td>
                         <td class="px-4 py-2.5 font-black text-teal-800 whitespace-nowrap">${escapeHTML(m.code || '-')}</td>
                         <td class="px-4 py-2.5 font-extrabold text-slate-900">${escapeHTML(m.nama || '-')}</td>
+                        <td class="px-4 py-2.5 text-center whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full border text-[10px] font-black ${lvlBadge}">${escapeHTML(lvl)}</span></td>
                         <td class="px-4 py-2.5 text-slate-600">${escapeHTML(m.alamat || '-')}</td>
                         <td class="px-4 py-2.5 font-bold text-slate-700 whitespace-nowrap">${escapeHTML(m.noHp || '-')}</td>
                         <td class="px-4 py-2.5 text-blue-700 font-semibold">${escapeHTML(m.email || '-')}</td>
                         <td class="px-4 py-2.5 font-bold whitespace-nowrap">${escapeHTML(m.joinDate || '-')}</td>
                         <td class="px-4 py-2.5 text-right font-black text-emerald-700 whitespace-nowrap">Rp ${formatRibuan(totalOrder)}</td>
-                        <td class="px-4 py-2.5 text-center">${isUmum ? '-' : `<button type="button" onclick="deleteMemberMaster('${escapeHTML(m.id)}')" class="text-rose-500 hover:text-rose-700 font-black">✕</button>`}</td>
+                        <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                            <button type="button" onclick="openEditMemberModal('${idEsc}')" class="px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px]">✏️ Edit</button>
+                            ${isUmum ? '' : `<button type="button" onclick="deleteMemberMaster('${idEsc}')" class="text-rose-500 hover:text-rose-700 font-black ml-1.5">✕</button>`}
+                        </td>
                     </tr>
                 `;
-            }).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400 font-bold">Belum ada data member.</td></tr>';
+            }).join('') || '<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">Belum ada data member.</td></tr>';
         }
         window.renderMemberMasterTable = renderMemberMasterTable;
+
+        function populateWaBankPresets() {
+            const list = Array.isArray(bankAccounts) ? bankAccounts : [];
+            const opts = `<option value="">-- Pilih Rekening Tersimpan --</option>` + list.map((r, idx) =>
+                `<option value="${idx}">${escapeHTML(r.bank || '-')} — ${escapeHTML(r.noRek || '-')} (${escapeHTML(r.holder || '-')})</option>`
+            ).join('');
+            ['wa-bank1-preset', 'wa-bank2-preset'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) sel.innerHTML = opts;
+            });
+        }
+        window.populateWaBankPresets = populateWaBankPresets;
+
+        function applyWaBankPreset(slot, idxStr) {
+            const idx = Number(idxStr);
+            if (!Number.isInteger(idx) || idx < 0 || !bankAccounts[idx]) return;
+            const r = bankAccounts[idx];
+            const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+            if (slot === 1) {
+                setVal('wa-bank1-name', r.bank);
+                setVal('wa-bank1-no', r.noRek);
+                setVal('wa-bank1-holder', r.holder);
+            } else {
+                setVal('wa-bank2-name', r.bank);
+                setVal('wa-bank2-no', r.noRek);
+                setVal('wa-bank2-holder', r.holder);
+            }
+            saveWaFooterConfig();
+            showToast(`Rekening ${r.bank} dipasang ke Bank ${slot}.`, 'success');
+        }
+        window.applyWaBankPreset = applyWaBankPreset;
+
+        function saveNewRekeningFromModal() {
+            const bank = String(document.getElementById('new-rek-bank')?.value || '').trim().toUpperCase();
+            const noRek = String(document.getElementById('new-rek-no')?.value || '').trim();
+            const holder = String(document.getElementById('new-rek-holder')?.value || '').trim();
+            const note = String(document.getElementById('new-rek-note')?.value || '').trim() || '-';
+            if (!bank || !noRek || !holder) {
+                showToast('Lengkapi Bank, No. Rekening, dan Atas Nama.', 'warning');
+                return;
+            }
+            if (!Array.isArray(bankAccounts)) bankAccounts = [];
+            bankAccounts.push({ id: 'rek-' + Date.now(), bank, noRek, holder, note });
+            ['new-rek-bank', 'new-rek-no', 'new-rek-holder', 'new-rek-note'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            settingsUpdatedAt = Date.now();
+            closeModal('modal-add-rekening');
+            saveAllToStorage();
+            populateWaBankPresets();
+            renderRekeningMasterTable();
+            showToast(`Rekening ${bank} berhasil ditambahkan!`, 'success');
+        }
+        window.saveNewRekeningFromModal = saveNewRekeningFromModal;
+
+        function updateRekeningField(id, field, value) {
+            const item = (bankAccounts || []).find(r => r && r.id === id);
+            if (!item) return;
+            item[field] = String(value || '').trim();
+            settingsUpdatedAt = Date.now();
+            saveAllToStorage();
+            populateWaBankPresets();
+        }
+        window.updateRekeningField = updateRekeningField;
+
+        function deleteRekening(id) {
+            bankAccounts = (bankAccounts || []).filter(r => r && r.id !== id);
+            settingsUpdatedAt = Date.now();
+            saveAllToStorage();
+            populateWaBankPresets();
+            renderRekeningMasterTable();
+            showToast('Rekening dihapus.', 'info');
+        }
+        window.deleteRekening = deleteRekening;
+
+        function renderRekeningMasterTable() {
+            const tbody = document.getElementById('rekening-master-tbody');
+            if (!tbody) return;
+            const list = Array.isArray(bankAccounts) ? bankAccounts : [];
+            tbody.innerHTML = list.map((r, i) => {
+                const idEsc = escapeHTML(r.id);
+                return `
+                    <tr class="hover:bg-amber-50/30">
+                        <td class="px-4 py-2.5 text-center font-bold text-slate-400">${i + 1}</td>
+                        <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(r.bank || '')}" onchange="updateRekeningField('${idEsc}','bank',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-black uppercase text-blue-800"></td>
+                        <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(r.noRek || '')}" onchange="updateRekeningField('${idEsc}','noRek',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold"></td>
+                        <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(r.holder || '')}" onchange="updateRekeningField('${idEsc}','holder',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold"></td>
+                        <td class="px-3 py-1.5"><input type="text" value="${escapeHTML(r.note || '')}" onchange="updateRekeningField('${idEsc}','note',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600"></td>
+                        <td class="px-4 py-2 text-center"><button type="button" onclick="deleteRekening('${idEsc}')" class="text-rose-500 hover:text-rose-700 font-black">✕</button></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400 font-bold">Belum ada rekening tersimpan.</td></tr>';
+        }
+        window.renderRekeningMasterTable = renderRekeningMasterTable;
 
         async function openFaceAttendanceModal() {
             const statusEl = document.getElementById('face-att-status');
@@ -12076,6 +12730,48 @@
         });
 
         // ==================== 8. AUTENTIKASI AKUN, LOGIN & HAK AKSES ====================
+        function isSha256Hex(str) {
+            return /^[a-f0-9]{64}$/i.test(String(str || '').trim());
+        }
+
+        async function hashPasswordSha256(plainText) {
+            const raw = String(plainText || '');
+            if (!raw) return '';
+            if (isSha256Hex(raw)) return raw.toLowerCase();
+            try {
+                if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+                    const buf = new TextEncoder().encode(raw);
+                    const digest = await window.crypto.subtle.digest('SHA-256', buf);
+                    return Array.from(new Uint8Array(digest))
+                        .map((b) => b.toString(16).padStart(2, '0'))
+                        .join('');
+                }
+            } catch (e) {
+                console.warn('SHA-256 fallback:', e);
+            }
+            return raw;
+        }
+
+        function copySupabaseRlsSql() {
+            const sql = [
+                'ALTER TABLE public.erp_state ENABLE ROW LEVEL SECURITY;',
+                'DROP POLICY IF EXISTS "erp_state_anon_all" ON public.erp_state;',
+                'CREATE POLICY "erp_state_anon_all" ON public.erp_state FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);'
+            ].join('\n');
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = sql;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('SQL kebijakan RLS Supabase berhasil disalin!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin SQL RLS.', 'error');
+            }
+        }
+        window.copySupabaseRlsSql = copySupabaseRlsSql;
+
         function computeActivationCode(email) {
             const s = String(email || '').trim().toLowerCase();
             let hash = 0;
@@ -12306,11 +13002,12 @@
             const tbody = document.getElementById('accounts-approval-tbody');
             if (!tbody) return;
             tbody.innerHTML = (userAccounts || []).map((acc, i) => {
-                const isOwner = String(acc.email || '').toLowerCase() === OWNER_EMAIL.toLowerCase();
+                const isOwner = acc.id === 'usr-owner' || String(acc.email || '').toLowerCase() === OWNER_EMAIL.toLowerCase();
                 const approved = acc.status === 'Approved';
                 const allowedCount = Array.isArray(acc.allowedTabs)
                     ? acc.allowedTabs.length
                     : (ROLE_DEFAULT_PERMISSIONS[acc.role || 'cashier'] || []).length;
+                const idEsc = escapeHTML(acc.id);
                 return `
                     <tr class="hover:bg-blue-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
@@ -12321,19 +13018,82 @@
                         <td class="px-4 py-2.5 font-mono font-black text-indigo-700">${escapeHTML(acc.activationCode || computeActivationCode(acc.email))}</td>
                         <td class="px-4 py-2.5 text-center font-bold">
                             <div>${isOwner ? 'Owner' : escapeHTML(acc.role || 'cashier')}</div>
-                            ${!isOwner ? `<button type="button" onclick="openAccountPermissionsModal('${escapeHTML(acc.id)}')" class="mt-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[10px] font-extrabold transition">⚙️ Atur Menu (${allowedCount})</button>` : ''}
+                            ${!isOwner ? `<button type="button" onclick="openAccountPermissionsModal('${idEsc}')" class="mt-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[10px] font-extrabold transition">⚙️ Atur Menu (${allowedCount})</button>` : ''}
                         </td>
                         <td class="px-4 py-2.5 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${approved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${approved ? 'Approved (Aktif)' : 'Pending'}</span></td>
                         <td class="px-4 py-2.5 text-center whitespace-nowrap">
-                            ${isOwner ? '<span class="text-xs text-slate-400 font-bold">Akun Owner Utama</span>' : `
-                                ${!approved ? `<button type="button" onclick="approveAccount('${escapeHTML(acc.email)}')" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white font-bold text-[10px]">Approve</button>` : ''}
-                            `}
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openEditAccountModal('${idEsc}')" class="px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] shadow">✏️ Edit / Pass</button>
+                                ${!isOwner && !approved ? `<button type="button" onclick="approveAccount('${escapeHTML(acc.email)}')" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px]">Approve</button>` : ''}
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('') || '<tr><td colspan="9" class="p-6 text-center text-slate-400 font-bold">Belum ada akun terdaftar.</td></tr>';
         }
         window.renderAccountsApprovalTable = renderAccountsApprovalTable;
+
+        function openEditAccountModal(accountId) {
+            const acc = (userAccounts || []).find(u => u.id === accountId);
+            if (!acc) return;
+            document.getElementById('edit-acc-id').value = acc.id;
+            document.getElementById('edit-acc-name').value = acc.name || '';
+            document.getElementById('edit-acc-email').value = acc.email || '';
+            document.getElementById('edit-acc-wa').value = acc.wa || '';
+            const roleSel = document.getElementById('edit-acc-role');
+            if (roleSel) roleSel.value = acc.role || 'cashier';
+            const pwEl = document.getElementById('edit-acc-password');
+            if (pwEl) {
+                pwEl.value = '';
+                pwEl.type = 'password';
+            }
+            openModal('modal-edit-account');
+        }
+        window.openEditAccountModal = openEditAccountModal;
+
+        async function saveEditedAccount() {
+            const accId = document.getElementById('edit-acc-id')?.value;
+            const acc = (userAccounts || []).find(u => u.id === accId);
+            if (!acc) return;
+
+            const name = String(document.getElementById('edit-acc-name')?.value || '').trim();
+            const email = String(document.getElementById('edit-acc-email')?.value || '').trim().toLowerCase();
+            const wa = String(document.getElementById('edit-acc-wa')?.value || '').trim();
+            const role = document.getElementById('edit-acc-role')?.value || acc.role || 'cashier';
+            const newPassword = String(document.getElementById('edit-acc-password')?.value || '').trim();
+
+            if (!name || !email) {
+                showToast('Nama dan Email wajib diisi.', 'warning');
+                return;
+            }
+            if (newPassword && newPassword.length < 6) {
+                showToast('Password baru minimal 6 karakter.', 'warning');
+                return;
+            }
+
+            acc.name = name;
+            acc.email = email;
+            acc.wa = wa || '-';
+            acc.role = role;
+            acc.activationCode = computeActivationCode(email);
+            if (newPassword) {
+                acc.password = await hashPasswordSha256(newPassword);
+            }
+
+            if (currentLoggedInUser && currentLoggedInUser.id === acc.id) {
+                currentLoggedInUser = acc;
+                try { localStorage.setItem('mustaqim_logged_in_email', acc.email); } catch (e) {}
+                applySidebarPermissions();
+                updateTopbarUserAndDate();
+            }
+
+            recordAuditLog('EDIT_AKUN', `Akun diperbarui: ${acc.name} (${acc.email})${newPassword ? ' + Password diganti' : ''}`);
+            saveAllToStorage();
+            renderAccountsApprovalTable();
+            closeModal('modal-edit-account');
+            showToast(newPassword ? `Akun & Password ${acc.name} berhasil diperbarui!` : `Data akun ${acc.name} berhasil diperbarui!`, 'success');
+        }
+        window.saveEditedAccount = saveEditedAccount;
 
         function openAccountPermissionsModal(accountId) {
             const acc = (userAccounts || []).find(u => u.id === accountId);
@@ -12412,7 +13172,7 @@
         }
         window.approveAccount = approveAccount;
 
-        function submitAccountLogin() {
+        async function submitAccountLogin() {
             ensureDefaultOwnerAccount();
             const email = String(document.getElementById('login-email-input')?.value || '').trim().toLowerCase();
             const password = String(document.getElementById('login-password-input')?.value || '').trim();
@@ -12425,9 +13185,15 @@
                 showToast('Email belum terdaftar. Silakan daftar akun baru.', 'error');
                 return;
             }
-            if (String(acc.password || '') !== password) {
+            const storedPw = String(acc.password || '');
+            const hashedInput = await hashPasswordSha256(password);
+            const isMatch = storedPw === password || (hashedInput && storedPw === hashedInput);
+            if (!isMatch) {
                 showToast('Password yang Anda masukkan salah.', 'error');
                 return;
+            }
+            if (!isSha256Hex(storedPw) && hashedInput && hashedInput !== storedPw) {
+                acc.password = hashedInput;
             }
             if (acc.status !== 'Approved' && email !== OWNER_EMAIL.toLowerCase()) {
                 showToast('Akun Anda masih menunggu approval Owner.', 'warning');
@@ -12445,7 +13211,7 @@
         }
         window.submitAccountLogin = submitAccountLogin;
 
-        function submitAccountRegistration() {
+        async function submitAccountRegistration() {
             ensureDefaultOwnerAccount();
             const name = String(document.getElementById('reg-name-input')?.value || '').trim();
             const wa = String(document.getElementById('reg-wa-input')?.value || '').trim();
@@ -12463,12 +13229,13 @@
             }
 
             const code = computeActivationCode(email);
+            const hashedPassword = await hashPasswordSha256(password);
             userAccounts.push({
                 id: 'usr-' + Date.now(),
                 name,
                 wa: wa || '-',
                 email,
-                password,
+                password: hashedPassword,
                 status: 'Pending',
                 role: 'cashier',
                 allowedTabs: ROLE_DEFAULT_PERMISSIONS.cashier.slice(),
@@ -12695,19 +13462,95 @@
         }
         window.restoreFullBackupJSON = restoreFullBackupJSON;
 
-        function saveSupabaseConfig() {
-            const url = String(document.getElementById('sb-url-input')?.value || '').trim();
-            const key = String(document.getElementById('sb-key-input')?.value || '').trim();
-            try {
-                localStorage.setItem(SB_CONFIG_KEY, JSON.stringify({ url, key }));
-            } catch (e) {}
-            updateSupabaseStatusUI(Boolean(url && key), url && key ? 'Tersimpan (Siap Sinkron)' : 'Belum Terhubung');
-            showToast('Konfigurasi Cloud Supabase disimpan.', 'success');
-            if (url && key && typeof syncSupabaseAutoMerge === 'function') {
-                syncSupabaseAutoMerge(false);
-            }
+        function populateArchiveYearDropdown() {
+            const sel = document.getElementById('archive-year-select');
+            if (!sel) return;
+            const curYear = String(new Date().getFullYear());
+            const years = new Set();
+            [...penjualanList, ...kulakanList, ...pencairanList, ...returList, ...kasList, ...gudangMutasiList].forEach(row => {
+                const y = String(row?.tanggal || '').slice(0, 4);
+                if (/^\d{4}$/.test(y) && y !== curYear) years.add(y);
+            });
+            const sorted = Array.from(years).sort((a, b) => b.localeCompare(a));
+            sel.innerHTML = sorted.length
+                ? sorted.map(y => `<option value="${y}">Tahun ${y}</option>`).join('')
+                : `<option value="">Tidak ada data tahun lalu</option>`;
         }
-        window.saveSupabaseConfig = saveSupabaseConfig;
+        window.populateArchiveYearDropdown = populateArchiveYearDropdown;
+
+        function buildArchiveBundleForYear(year) {
+            const y = String(year || '').trim();
+            const matchY = (row) => String(row?.tanggal || '').startsWith(y + '-');
+            return {
+                archivedAt: new Date().toISOString(),
+                year: y,
+                penjualanList: (penjualanList || []).filter(matchY),
+                kulakanList: (kulakanList || []).filter(matchY),
+                pencairanList: (pencairanList || []).filter(matchY),
+                returList: (returList || []).filter(matchY),
+                kasList: (kasList || []).filter(matchY),
+                gudangMutasiList: (gudangMutasiList || []).filter(matchY)
+            };
+        }
+
+        function downloadArchiveYearJSON() {
+            const year = String(document.getElementById('archive-year-select')?.value || '').trim();
+            if (!year) {
+                showToast('Tidak ada tahun arsip yang tersedia.', 'warning');
+                return;
+            }
+            const bundle = buildArchiveBundleForYear(year);
+            const totalRows = bundle.penjualanList.length + bundle.kulakanList.length + bundle.pencairanList.length + bundle.returList.length + bundle.kasList.length + bundle.gudangMutasiList.length;
+            if (totalRows === 0) {
+                showToast(`Tidak ada data transaksi pada tahun ${year}.`, 'info');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mustaqim-arsip-${year}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            try { localStorage.setItem(`mustaqim_archive_downloaded_${year}`, '1'); } catch (e) {}
+            showToast(`Arsip tahun ${year} (${totalRows} baris) berhasil diunduh!`, 'success');
+        }
+        window.downloadArchiveYearJSON = downloadArchiveYearJSON;
+
+        function purgeArchivedYearData() {
+            const year = String(document.getElementById('archive-year-select')?.value || '').trim();
+            if (!year) {
+                showToast('Pilih tahun arsip terlebih dahulu.', 'warning');
+                return;
+            }
+            let downloaded = false;
+            try { downloaded = localStorage.getItem(`mustaqim_archive_downloaded_${year}`) === '1'; } catch (e) {}
+            if (!downloaded) {
+                showToast(`Silakan klik "Download Arsip" untuk tahun ${year} terlebih dahulu sebelum membersihkan data.`, 'warning');
+                return;
+            }
+            const keepRow = (row, colKey) => {
+                if (String(row?.tanggal || '').startsWith(year + '-')) {
+                    if (row?.id) recordDeletedKey(colKey, row.id);
+                    return false;
+                }
+                return true;
+            };
+            penjualanList = (penjualanList || []).filter(r => keepRow(r, 'penjualanList'));
+            kulakanList = (kulakanList || []).filter(r => keepRow(r, 'kulakanList'));
+            pencairanList = (pencairanList || []).filter(r => keepRow(r, 'pencairanList'));
+            returList = (returList || []).filter(r => keepRow(r, 'returList'));
+            kasList = (kasList || []).filter(r => keepRow(r, 'kasList'));
+            gudangMutasiList = (gudangMutasiList || []).filter(r => keepRow(r, 'gudangMutasiList'));
+
+            recordAuditLog('ARSIP_TAHUNAN', `Data tahun ${year} diarsipkan & dibersihkan dari data aktif`);
+            saveAllToStorage();
+            populateArchiveYearDropdown();
+            showToast(`Data transaksi tahun ${year} berhasil diarsipkan & dibersihkan.`, 'success');
+        }
+        window.purgeArchivedYearData = purgeArchivedYearData;
 
         async function syncSupabaseAutoMerge(silent = false) {
             const cfg = getSupabaseConfig();
@@ -12725,7 +13568,6 @@
             };
 
             try {
-                // 1. PULL data terbaru dari tabel Supabase (erp_state)
                 const getRes = await fetch(`${baseUrl}/rest/v1/erp_state?id=eq.main&select=payload,updated_at`, {
                     method: 'GET',
                     headers
@@ -12739,21 +13581,34 @@
                         remotePayload = rows[0].payload;
                         remoteTime = rows[0].updated_at ? new Date(rows[0].updated_at).getTime() : 0;
                     }
-                } else if (!silent) {
-                    console.warn('Supabase GET error:', getRes.status, await getRes.text().catch(() => ''));
                 }
 
-                // 2. MERGE data remote ke lokal (berdasarkan id unik / data lebih baru)
-                const localPayload = buildErpStatePayload();
                 const localUpdatedAt = Number(settingsUpdatedAt) || 0;
 
                 if (remotePayload && typeof remotePayload === 'object') {
-                    // Gabungkan daftar deletedIds lokal & remote agar item yang sudah dihapus tidak pernah muncul kembali
                     if (remotePayload.deletedIds && typeof remotePayload.deletedIds === 'object') {
                         Object.keys(remotePayload.deletedIds).forEach(k => {
                             const localDel = Array.isArray(deletedIds[k]) ? deletedIds[k] : [];
                             const remoteDel = Array.isArray(remotePayload.deletedIds[k]) ? remotePayload.deletedIds[k] : [];
                             deletedIds[k] = Array.from(new Set([...localDel, ...remoteDel]));
+                        });
+                    }
+
+                    if (remotePayload.attendanceCloud && typeof remotePayload.attendanceCloud === 'object') {
+                        const divKeys = {
+                            live: 'mustaqim_absensi_live_v1',
+                            proses: 'mustaqim_absensi_proses_v1',
+                            packing: 'mustaqim_absensi_packing_v1',
+                            mp: 'mustaqim_absensi_mp_v1',
+                            gudang: 'mustaqim_absensi_gudang_v1',
+                            medsos: 'mustaqim_absensi_medsos_v1'
+                        };
+                        Object.entries(divKeys).forEach(([div, lsKey]) => {
+                            let localDiv = {};
+                            try { localDiv = JSON.parse(localStorage.getItem(lsKey) || '{}') || {}; } catch (e) {}
+                            const remoteDiv = remotePayload.attendanceCloud[div] || {};
+                            const mergedDiv = { ...remoteDiv, ...localDiv };
+                            try { localStorage.setItem(lsKey, JSON.stringify(mergedDiv)); } catch (e) {}
                         });
                     }
 
@@ -12796,8 +13651,17 @@
                     if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters');
                     if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts, 'userAccounts');
 
+                    if (remotePayload.brandingConfig && typeof remotePayload.brandingConfig === 'object') {
+                        try {
+                            localStorage.setItem(BRANDING_CONFIG_KEY, JSON.stringify({ ...BRANDING_DEFAULTS, ...remotePayload.brandingConfig }));
+                        } catch (e) {}
+                        applyBrandingConfigToUI();
+                    }
+
                     if ((Number(remotePayload.settingsUpdatedAt) || remoteTime) >= localUpdatedAt) {
                         if (Array.isArray(remotePayload.stores) && remotePayload.stores.length) stores = remotePayload.stores;
+                        if (remotePayload.storeProfiles && typeof remotePayload.storeProfiles === 'object') storeProfiles = remotePayload.storeProfiles;
+                        if (Array.isArray(remotePayload.bankAccounts) && remotePayload.bankAccounts.length) bankAccounts = remotePayload.bankAccounts;
                         if (remotePayload.adminRates && typeof remotePayload.adminRates === 'object') adminRates = remotePayload.adminRates;
                         if (remotePayload.storeChannels && typeof remotePayload.storeChannels === 'object') storeChannels = remotePayload.storeChannels;
                         if (Array.isArray(remotePayload.customChannelFees)) customChannelFees = remotePayload.customChannelFees;
@@ -13161,6 +14025,13 @@
                     sel.value = savedLastStore;
                 }
             });
+
+            const memberDl = document.getElementById('member-datalist');
+            if (memberDl) {
+                memberDl.innerHTML = (memberMasters || [])
+                    .map(m => `<option value="${escapeHTML(m.code || '')}">${escapeHTML(m.nama || '')} (${escapeHTML(m.level || 'Reseller')})</option>`)
+                    .join('');
+            }
             [
                 'filter-penj-toko',
                 'filter-cair-toko',
@@ -13345,7 +14216,9 @@
                 loadAllFromStorage();
                 initAppTheme();
                 initAppLanguage();
+                applyBrandingConfigToUI();
                 populateAllDropdowns();
+                populateArchiveYearDropdown();
                 initAccountGate();
                 applySidebarPermissions();
                 updateTopbarUserAndDate();
@@ -13355,6 +14228,7 @@
                 initQuranPlayer();
                 initPrayerTimesWidget();
                 loadWaFooterConfig();
+                populateWaBankPresets();
                 resetPenjualanForm();
                 resetWaOrderForm();
                 resetKulakanForm();
@@ -13366,7 +14240,8 @@
                 resetKasInputForm();
                 renderHitungHargaRows(Boolean(selectedHargaItem), savedHargaList);
                 renderNotifCenter();
-                if (typeof syncSupabaseAutoMerge === 'function') {
+                updateDemoModeStatusUI();
+                if (typeof syncSupabaseAutoMerge === 'function' && !isDemoModeActive()) {
                     setTimeout(() => {
                         syncSupabaseAutoMerge(true);
                     }, 800);

@@ -5248,58 +5248,80 @@
             return Number(cleaned) || 0;
         }
 
-        function formatNumericInput(el) {
-            const raw = parseAngka(el.value);
-            el.value = raw === 0 && el.value === '' ? '' : formatRibuan(raw);
-        }
-
         function todayISO() {
             const d = new Date();
-            const off = d.getTimezoneOffset();
-            return new Date(d.getTime() - off * 60000).toISOString().split('T')[0];
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+        window.todayISO = todayISO;
+
+        function addDaysISO(dateStr, daysToAdd = 0) {
+            const base = dateStr ? new Date(`${String(dateStr).slice(0, 10)}T00:00:00`) : new Date();
+            const safeDate = Number.isNaN(base.getTime()) ? new Date() : base;
+            safeDate.setDate(safeDate.getDate() + (Number(daysToAdd) || 0));
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${safeDate.getFullYear()}-${pad(safeDate.getMonth() + 1)}-${pad(safeDate.getDate())}`;
+        }
+        window.addDaysISO = addDaysISO;
+
+        function formatNumericInput(el) {
+            if (!el) return;
+            const oldVal = String(el.value || '');
+            const selStart = typeof el.selectionStart === 'number' ? el.selectionStart : oldVal.length;
+            const digitsBeforeCursor = oldVal.slice(0, selStart).replace(/[^\d]/g, '').length;
+
+            // Hapus nol di depan jika user mengetik angka baru (misal "10750" -> tidak jadi "107500")
+            const rawDigits = oldVal.replace(/[^\d]/g, '');
+            if (!rawDigits) {
+                el.value = '';
+                return;
+            }
+            const normalized = rawDigits.replace(/^0+(?=\d)/, '');
+            const formatted = formatRibuan(Number(normalized) || 0);
+            el.value = formatted;
+
+            // Kembalikan posisi kursor sesuai jumlah digit di kirinya
+            if (typeof el.setSelectionRange === 'function' && document.activeElement === el) {
+                let newPos = 0;
+                let count = 0;
+                while (newPos < formatted.length && count < digitsBeforeCursor) {
+                    if (/\d/.test(formatted[newPos])) count++;
+                    newPos++;
+                }
+                try { el.setSelectionRange(newPos, newPos); } catch (e) {}
+            }
         }
 
-        function addDaysISO(dateStr, days) {
-            const base = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
-            base.setDate(base.getDate() + (Number(days) || 0));
-            return base.toISOString().split('T')[0];
-        }
-
-        function calcHargaWeb(harga, discWeb) {
-            return Math.round((Number(harga) || 0) * (1 - (Number(discWeb) || 0) / 100));
-        }
-
-        function getMarketplaceBadgeHTML(mp) {
-            const name = String(mp || 'Website').trim();
-            const lower = name.toLowerCase();
-            let cls = 'bg-slate-100 text-slate-800 border-slate-300';
-            if (lower === 'shopee') cls = 'bg-orange-100 text-orange-800 border-orange-300';
-            else if (lower === 'blibli') cls = 'bg-sky-100 text-sky-800 border-sky-300';
-            else if (lower === 'tiktok tokped') cls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
-            else if (lower === 'tiktok') cls = 'bg-slate-900 text-white border-slate-700';
-            else if (lower === 'lazada') cls = 'bg-indigo-100 text-indigo-800 border-indigo-300';
-            else if (lower === 'website') cls = 'bg-teal-100 text-teal-800 border-teal-300';
-            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${cls}">${escapeHTML(name)}</span>`;
-        }
-
-        const BRANDING_CONFIG_KEY = 'mustaqim_branding_cfg_v1';
-        const SB_CONFIG_KEY = 'mustaqim_supabase_cfg_v1';
-        const DEFAULT_SB_URL = 'https://gfevispuftdzrmewpsbm.supabase.co';
-        const DEFAULT_SB_KEY = 'sb_publishable_js8Id9Ja8sOgtRz_d5u4YQ_HmmYv11n';
+        const SUPABASE_CONFIG_KEY = 'mustaqim_supabase_config_v1';
+        const BRANDING_CONFIG_KEY = 'mustaqim_branding_config_v1';
+        const DEFAULT_SB_URL = 'https://jljzoyqzqzqzqzqzqzqz.supabase.co';
+        const DEFAULT_SB_KEY = '';
 
         function getSupabaseConfig() {
             try {
-                const raw = localStorage.getItem(SB_CONFIG_KEY);
+                const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
                 const parsed = raw ? JSON.parse(raw) : {};
                 return {
-                    url: String(parsed?.url || DEFAULT_SB_URL).trim(),
-                    key: String(parsed?.key || DEFAULT_SB_KEY).trim()
+                    url: String(parsed?.url || DEFAULT_SB_URL || '').trim(),
+                    key: String(parsed?.key || DEFAULT_SB_KEY || '').trim()
                 };
             } catch (e) {
                 return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
             }
         }
         window.getSupabaseConfig = getSupabaseConfig;
+
+        function saveSupabaseConfig() {
+            const url = String(document.getElementById('sb-url-input')?.value || '').trim();
+            const key = String(document.getElementById('sb-key-input')?.value || '').trim();
+            try {
+                localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, key }));
+            } catch (e) {}
+            if (typeof syncSupabaseAutoMerge === 'function') {
+                syncSupabaseAutoMerge(false);
+            }
+        }
+        window.saveSupabaseConfig = saveSupabaseConfig;
 
         function updateSupabaseStatusUI(isConnected, labelText) {
             const badge = document.getElementById('supabase-status-badge');

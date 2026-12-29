@@ -7853,8 +7853,24 @@
                 try {
                     const data = new Uint8Array(e.target.result);
                     const wb = XLSX.read(data, { type: 'array' });
-                    const ws = wb.Sheets[wb.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+                    if (!wb || !Array.isArray(wb.SheetNames) || wb.SheetNames.length === 0) {
+                        throw new Error('Sheet Excel kosong');
+                    }
+
+                    // Pilih sheet yang paling relevan (prioritaskan sheet template/discount bila ada, atau sheet pertama yang berisi data)
+                    let ws = wb.Sheets[wb.SheetNames[0]];
+                    let rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+                    for (const sheetName of wb.SheetNames) {
+                        const candidateWs = wb.Sheets[sheetName];
+                        const candidateRows = XLSX.utils.sheet_to_json(candidateWs, { header: 1, raw: true, defval: '' });
+                        const hasData = candidateRows.some(r => Array.isArray(r) && (String(r[2] || '').trim() || String(r[7] || '').trim()));
+                        if (hasData) {
+                            ws = candidateWs;
+                            rows = candidateRows;
+                            break;
+                        }
+                    }
+
                     const tbody = document.getElementById('um-input-tbody');
                     if (!tbody) return;
                     tbody.innerHTML = '';
@@ -7863,8 +7879,6 @@
                     function parseExcelPriceValue(rawVal) {
                         if (typeof rawVal === 'number') {
                             if (!Number.isFinite(rawVal) || rawVal <= 0) return 0;
-                            // Jika angka desimal kecil (mis. 63.5 atau 63.0 dari format Rupiah/ribuan yang salah),
-                            // tangani dengan aman: jika punya desimal dan < 1000, cek apakah itu 100x atau Rupiah biasa.
                             return Math.round(rawVal);
                         }
                         const str = String(rawVal || '').trim();
@@ -7880,31 +7894,24 @@
                         // Format desimal titik tunggal (mis. 63000.00 atau 63.00)
                         const cleaned = str.replace(/[^\d.,-]/g, '');
                         if (/^\d+\.\d{1,2}$/.test(cleaned)) {
-                            const n = Number(cleaned);
-                            return Math.round(n);
+                            return Math.round(Number(cleaned) || 0);
                         }
                         return Math.max(0, parseAngka(cleaned));
                     }
 
-                    // Deteksi otomatis kolom SKU & Harga Diskon dari header jika ada; fallback ke Kolom C (idx 2) & Kolom H (idx 7)
+                    // Deteksi baris header jika ada; tetap gunakan Kolom C (index 2) & Kolom H (index 7) sebagai acuan utama
                     let skuColIdx = 2;
                     let priceColIdx = 7;
                     let startRowIdx = 0;
-                    const headerScanLimit = Math.min(rows.length, 6);
+                    const headerScanLimit = Math.min(rows.length, 8);
                     for (let rIdx = 0; rIdx < headerScanLimit; rIdx++) {
                         const row = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
                         const lowerRow = row.map(c => String(c || '').trim().toLowerCase());
-                        const foundSku = lowerRow.findIndex(c => c === 'sku' || c.includes('parent sku') || c.includes('kode sku') || c.includes('sku induk'));
-                        const foundPrice = lowerRow.findIndex(c =>
-                            c.includes('harga diskon') ||
-                            c.includes('harga promo') ||
-                            c.includes('discount price') ||
-                            c.includes('campaign price') ||
-                            c.includes('harga saat ini')
-                        );
+                        const foundSku = lowerRow.findIndex(c => c === 'sku' || c.includes('kode sku') || c.includes('parent sku'));
+                        const foundPrice = lowerRow.findIndex(c => c.includes('harga diskon') || c.includes('discount price'));
                         if (foundSku !== -1 || foundPrice !== -1) {
-                            if (foundSku !== -1) skuColIdx = foundSku;
-                            if (foundPrice !== -1) priceColIdx = foundPrice;
+                            skuColIdx = foundSku !== -1 ? foundSku : 2;
+                            priceColIdx = foundPrice !== -1 ? foundPrice : 7;
                             startRowIdx = rIdx + 1;
                             break;
                         }
@@ -7926,7 +7933,7 @@
                             fillUpdateMassalRowFromMaster(skuInp, true);
                         }
 
-                        if (hrgDiskon > 0 && tr) {
+                        if (tr) {
                             tr.dataset.hargaLama = String(hrgDiskon);
                             recalcUpdateMassalRow(tr, 'pct');
                         }
@@ -7939,9 +7946,10 @@
                     });
                     if (imported === 0) resetUpdateMassalForm();
                     renumberUpdateMassalRows();
-                    showToast(`${imported} SKU & Harga Diskon berhasil diimpor dari Excel!`, 'success');
+                    showToast(`${imported} SKU (Kolom C) & Harga Diskon (Kolom H) berhasil diimpor!`, 'success');
                 } catch (err) {
-                    showToast('Gagal membaca file Excel.', 'error');
+                    console.warn('importUpdateMassalExcel error:', err);
+                    showToast('Gagal membaca file Excel: ' + (err?.message || 'format tidak didukung'), 'error');
                 } finally {
                     inputEl.value = '';
                 }

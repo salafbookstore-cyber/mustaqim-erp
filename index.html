@@ -1607,7 +1607,7 @@
                             <div class="sm:col-span-2">
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">Cari SKU / Nama Produk</label>
                                 <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="text" id="harga-search-input" list="master-datalist" oninput="selectHargaMasterItem(this.value)" onchange="selectHargaMasterItem(this.value)" placeholder="Ketik SKU atau Nama Produk..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-bold">
+                                    <input type="text" id="harga-search-input" list="master-datalist" oninput="selectHargaMasterItem(this.value)" onchange="selectHargaMasterItem(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); selectHargaMasterItem(this.value); document.getElementById('sku-autocomplete-popup')?.classList.add('hidden'); this.blur();}" placeholder="Ketik SKU atau Nama Produk..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 font-bold">
                                     <select id="harga-produk-select" onchange="selectHargaMasterItem(this.value)" class="sm:w-64 px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-slate-800 outline-none focus:border-indigo-600">
                                         <option value="">-- Pilih Produk Master --</option>
                                     </select>
@@ -1616,33 +1616,32 @@
                         </div>
                         <div id="harga-update-banner" class="hidden px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-extrabold"></div>
                         <div class="overflow-x-auto border border-slate-200 rounded-2xl">
-                            <table class="w-full text-xs text-left border-collapse">
+                            <table class="w-full text-[11px] text-left border-collapse">
                                 <thead>
-                                    <tr class="text-white font-extrabold uppercase text-[11px]">
-                                        <th class="px-2.5 py-3 w-10">NO</th>
-                                        <th class="px-3 py-3 whitespace-nowrap">CHANNEL</th>
-                                        <th class="px-3 py-3 whitespace-nowrap">TOKO</th>
-                                        <th class="px-3 py-3 whitespace-nowrap">SKU</th>
-                                        <th class="px-3 py-3 whitespace-nowrap">PERUSAHAAN</th>
-                                        <th class="px-3 py-3 min-w-[200px]">NAMA PRODUK</th>
-                                        <th class="hh-detail-col hidden px-3 py-3 text-right whitespace-nowrap">HARGA ASLI</th>
-                                        <th class="px-3 py-3 text-right whitespace-nowrap">HARGA MARKUP</th>
-                                        <th class="px-2.5 py-3 text-center whitespace-nowrap">DISC BELI</th>
-                                        <th class="px-3 py-3 text-right whitespace-nowrap">HPP NET</th>
-                                        <th class="px-3 py-3 text-center whitespace-nowrap">SKU</th>
-                                        <th class="px-3 py-3 text-center whitespace-nowrap">BERAT</th>
-                                        <th class="px-2.5 py-3 text-center bg-emerald-600 text-white whitespace-nowrap">DISC %</th>
-                                        <th class="px-3 py-3 text-right bg-emerald-600 text-white whitespace-nowrap">HARGA JUAL</th>
-                                        <th class="px-2.5 py-3 text-center bg-orange-600 text-white whitespace-nowrap">AFF %</th>
-                                        <th class="px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">POT AFF</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">ADMIN</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">PROMO</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">ONGKIR</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">LIVE</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">PAJAK</th>
-                                        <th class="hh-detail-col hidden px-2.5 py-3 text-right bg-orange-600 text-white whitespace-nowrap">PROSES</th>
-                                        <th class="px-3 py-3 text-right bg-orange-600 text-white whitespace-nowrap">BIAYA LAIN</th>
-                                        <th class="px-3 py-3 text-right bg-amber-300 text-slate-950 whitespace-nowrap">LABA BERSIH</th>
+                                    <tr class="text-white font-extrabold uppercase text-[10px]">
+                                        <th class="px-1.5 py-2.5 w-8">NO</th>
+                                        <th class="px-2 py-2.5 whitespace-nowrap">CHANNEL</th>
+                                        <th class="px-2 py-2.5 whitespace-nowrap">TOKO</th>
+                                        <th class="px-2 py-2.5 whitespace-nowrap">SKU</th>
+                                        <th class="px-2 py-2.5 whitespace-nowrap">PERUSAHAAN</th>
+                                        <th class="px-2 py-2.5 min-w-[140px]">NAMA PRODUK</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right whitespace-nowrap">HARGA ASLI</th>
+                                        <th class="px-2 py-2.5 text-right whitespace-nowrap">HARGA MARKUP</th>
+                                        <th class="px-1.5 py-2.5 text-center whitespace-nowrap">DISC BELI</th>
+                                        <th class="px-2 py-2.5 text-right whitespace-nowrap">HPP NET</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-center whitespace-nowrap">BERAT</th>
+                                        <th class="px-1.5 py-2.5 text-center bg-emerald-600 text-white whitespace-nowrap">DISC %</th>
+                                        <th class="px-2 py-2.5 text-right bg-emerald-600 text-white whitespace-nowrap">HARGA JUAL</th>
+                                        <th class="px-1.5 py-2.5 text-center bg-orange-600 text-white whitespace-nowrap">AFF %</th>
+                                        <th class="px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">POT AFF</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">ADMIN</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">PROMO</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">ONGKIR</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">LIVE</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">PAJAK</th>
+                                        <th class="hh-detail-col hidden px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">PROSES</th>
+                                        <th class="px-2 py-2.5 text-right bg-orange-600 text-white whitespace-nowrap">BIAYA LAIN</th>
+                                        <th class="px-2.5 py-2.5 text-right bg-amber-300 text-slate-950 whitespace-nowrap sticky right-0 z-30 shadow-[-2px_0_4px_rgba(0,0,0,0.08)]">LABA BERSIH</th>
                                     </tr>
                                 </thead>
                                 <tbody id="hitung-harga-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -12574,7 +12573,7 @@
             const labaEl = tr.querySelector('.hh-laba-bersih');
             if (labaEl) {
                 labaEl.textContent = formatRibuan(labaBersih);
-                labaEl.className = `px-3 py-2 text-right font-black hh-laba-bersih ${labaBersih >= 0 ? 'text-emerald-700 bg-amber-50' : 'text-rose-600 bg-rose-50'}`;
+                labaEl.className = `px-2.5 py-2 text-right font-black hh-laba-bersih sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)] ${labaBersih >= 0 ? 'text-emerald-700 bg-amber-50' : 'text-rose-600 bg-rose-50'}`;
             }
 
             if (discPct > 0 && document.activeElement === tr.querySelector('.hh-disc-pct')) {
@@ -12606,7 +12605,7 @@
             });
 
             if (activeChannels.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="24" class="p-6 text-center text-slate-400 font-bold">Tidak ada channel aktif untuk toko ini. Atur di menu Daftar Nama Toko.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="23" class="p-6 text-center text-slate-400 font-bold">Tidak ada channel aktif untuk toko ini. Atur di menu Daftar Nama Toko.</td></tr>';
                 return;
             }
 
@@ -12630,30 +12629,33 @@
 
                 return `
                     <tr class="hover:bg-indigo-50/30" data-toko="${escapeHTML(toko)}" data-channel="${escapeHTML(ch)}" data-harga-asli="${hargaAsli}" data-hpp-net="${hppNet}">
-                        <td class="px-2.5 py-2 text-center font-bold text-slate-400">${idx + 1}</td>
-                        <td class="px-3 py-2 font-black text-indigo-950 whitespace-nowrap">${escapeHTML(ch)}</td>
-                        <td class="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">${escapeHTML(toko)}</td>
-                        <td class="px-3 py-2 font-black text-blue-700 whitespace-nowrap">${skuText}</td>
-                        <td class="px-3 py-2 font-bold text-slate-700 whitespace-nowrap">${penerbitText}</td>
-                        <td class="px-3 py-2 font-semibold text-slate-900">${judulText}</td>
-                        <td class="${detCls} px-3 py-2 text-right font-bold">${formatRibuan(hargaAsli)}</td>
-                        <td class="px-3 py-2 text-right font-bold text-indigo-900 bg-indigo-50/40">${formatRibuan(hargaMarkup)}</td>
-                        <td class="px-2 py-1.5 text-center whitespace-nowrap"><span class="inline-flex items-center gap-0.5"><input type="number" step="0.5" min="0" max="100" value="${discBeli}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-disc-beli w-14 px-1.5 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs text-slate-800 outline-none focus:border-indigo-500"><span class="text-[10px] font-bold text-slate-500">%</span></span></td>
-                        <td class="px-3 py-2 text-right font-black text-slate-900 hh-hpp-net">${formatRibuan(hppNet)}</td>
-                        <td class="px-3 py-2 text-center font-black text-blue-700 whitespace-nowrap">${skuText}</td>
-                        <td class="px-3 py-2 text-center font-bold text-slate-700 whitespace-nowrap">${beratText}</td>
-                        <td class="px-2 py-1.5 text-center bg-emerald-50/40"><input type="number" step="0.5" min="0" max="100" value="${defaultDisc}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-disc-pct w-16 px-1.5 py-1 rounded border border-emerald-300 text-center font-bold text-xs"></td>
-                        <td class="px-2 py-1.5 text-right bg-emerald-50/40"><input type="text" value="${formatRibuan(defaultHarga)}" oninput="formatNumericInput(this); recalcHitungHargaRow(this.closest('tr'));" class="hh-harga-jual w-24 px-2 py-1 rounded border border-emerald-300 text-right font-black text-xs"></td>
-                        <td class="px-2 py-1.5 text-center bg-orange-50/40"><span class="inline-flex items-center gap-1"><input type="number" step="0.5" min="0" max="100" value="${affPct}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-aff-pct w-14 px-1.5 py-1 rounded border border-orange-300 text-center font-bold text-xs"><span class="text-[10px] font-bold text-slate-500">%</span></span></td>
-                        <td class="px-2.5 py-2 text-right font-bold text-orange-800 bg-orange-50/40 hh-pot-aff">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-admin">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-promo">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-ongkir">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-live">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-pajak">0</td>
-                        <td class="${detCls} px-2.5 py-2 text-right font-semibold text-slate-700 hh-pot-proses">0</td>
-                        <td class="px-2 py-1.5 text-right bg-orange-50/40"><input type="text" value="${formatRibuan(biayaLain)}" oninput="formatNumericInput(this); recalcHitungHargaRow(this.closest('tr'));" class="hh-biaya-lain w-20 px-2 py-1 rounded border border-orange-300 text-right font-bold text-xs"></td>
-                        <td class="px-3 py-2 text-right font-black hh-laba-bersih bg-amber-50">0</td>
+                        <td class="px-1.5 py-2 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="px-2 py-2 font-black text-indigo-950 whitespace-nowrap">${escapeHTML(ch)}</td>
+                        <td class="px-2 py-2 font-bold text-slate-700 whitespace-nowrap">${escapeHTML(toko)}</td>
+                        <td class="px-2 py-2 whitespace-nowrap">
+                            ${m && m.sku
+                                ? `<button type="button" onclick="copyTextToClipboard('${skuText}', 'SKU ${skuText} berhasil disalin.')" title="Klik untuk salin SKU" class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 font-black text-blue-700 text-[11px] transition cursor-pointer">${skuText}</button>`
+                                : `<span class="font-black text-blue-700">${skuText}</span>`}
+                        </td>
+                        <td class="px-2 py-2 font-bold text-slate-700 whitespace-nowrap">${penerbitText}</td>
+                        <td class="px-2 py-2 font-semibold text-slate-900">${judulText}</td>
+                        <td class="${detCls} px-2 py-2 text-right font-bold">${formatRibuan(hargaAsli)}</td>
+                        <td class="px-2 py-2 text-right font-bold text-indigo-900 bg-indigo-50/40">${formatRibuan(hargaMarkup)}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap"><span class="inline-flex items-center gap-0.5"><input type="number" step="0.5" min="0" max="100" value="${discBeli}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-disc-beli w-12 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-[11px] text-slate-800 outline-none focus:border-indigo-500"><span class="text-[10px] font-bold text-slate-500">%</span></span></td>
+                        <td class="px-2 py-2 text-right font-black text-slate-900 hh-hpp-net">${formatRibuan(hppNet)}</td>
+                        <td class="${detCls} px-2 py-2 text-center font-bold text-slate-700 whitespace-nowrap">${beratText}</td>
+                        <td class="px-1.5 py-1.5 text-center bg-emerald-50/40"><input type="number" step="0.5" min="0" max="100" value="${defaultDisc}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-disc-pct w-12 px-1 py-1 rounded border border-emerald-300 text-center font-bold text-[11px]"></td>
+                        <td class="px-1.5 py-1.5 text-right bg-emerald-50/40"><input type="text" value="${formatRibuan(defaultHarga)}" oninput="formatNumericInput(this); recalcHitungHargaRow(this.closest('tr'));" class="hh-harga-jual w-20 px-1.5 py-1 rounded border border-emerald-300 text-right font-black text-[11px]"></td>
+                        <td class="px-1.5 py-1.5 text-center bg-orange-50/40"><span class="inline-flex items-center gap-0.5"><input type="number" step="0.5" min="0" max="100" value="${affPct}" oninput="recalcHitungHargaRow(this.closest('tr'))" class="hh-aff-pct w-12 px-1 py-1 rounded border border-orange-300 text-center font-bold text-[11px]"><span class="text-[10px] font-bold text-slate-500">%</span></span></td>
+                        <td class="px-2 py-2 text-right font-bold text-orange-800 bg-orange-50/40 hh-pot-aff">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-admin">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-promo">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-ongkir">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-live">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-pajak">0</td>
+                        <td class="${detCls} px-2 py-2 text-right font-semibold text-slate-700 hh-pot-proses">0</td>
+                        <td class="px-1.5 py-1.5 text-right bg-orange-50/40"><input type="text" value="${formatRibuan(biayaLain)}" oninput="formatNumericInput(this); recalcHitungHargaRow(this.closest('tr'));" class="hh-biaya-lain w-16 px-1.5 py-1 rounded border border-orange-300 text-right font-bold text-[11px]"></td>
+                        <td class="px-2.5 py-2 text-right font-black hh-laba-bersih bg-amber-50 sticky right-0 z-10 shadow-[-2px_0_4px_rgba(0,0,0,0.06)]">0</td>
                     </tr>
                 `;
             }).join('');
@@ -14284,6 +14286,13 @@
                     return;
                 }
 
+                if (targetInput.id === 'harga-search-input') {
+                    selectHargaMasterItem(sku);
+                    targetInput.blur();
+                    popup.classList.add('hidden');
+                    return;
+                }
+
                 targetInput.dispatchEvent(new Event('change', { bubbles: true }));
                 const tr = targetInput.closest('tr');
                 const nextTr = tr?.nextElementSibling;
@@ -14372,11 +14381,21 @@
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
                     updateHighlight(highlightedIndex - 1);
-                } else if (e.key === 'Enter' && highlightedIndex >= 0 && btns[highlightedIndex]) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const sku = btns[highlightedIndex].getAttribute('data-sku') || '';
-                    selectSkuFromPopup(sku);
+                } else if (e.key === 'Enter') {
+                    if (highlightedIndex >= 0 && btns[highlightedIndex]) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const sku = btns[highlightedIndex].getAttribute('data-sku') || '';
+                        selectSkuFromPopup(sku);
+                    } else if (e.target.id === 'harga-search-input' && btns[0]) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const sku = btns[0].getAttribute('data-sku') || '';
+                        selectSkuFromPopup(sku);
+                    } else {
+                        popup.classList.add('hidden');
+                        highlightedIndex = -1;
+                    }
                 } else if (e.key === 'Escape') {
                     e.preventDefault();
                     popup.classList.add('hidden');

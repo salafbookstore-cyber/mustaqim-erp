@@ -13149,6 +13149,7 @@
 
         function populateAllDropdowns() {
             const storeOpts = (stores || []).map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+            const filterStoreOpts = `<option value="">Semua Toko</option>` + storeOpts;
             let savedLastStore = '';
             try { savedLastStore = String(localStorage.getItem(LAST_STORE_KEY) || '').trim(); } catch (e) {}
             document.querySelectorAll('select.store-dropdown').forEach(sel => {
@@ -13160,6 +13161,63 @@
                     sel.value = savedLastStore;
                 }
             });
+            [
+                'filter-penj-toko',
+                'filter-cair-toko',
+                'filter-retur-toko',
+                'filter-harga-toko',
+                'filter-pm-toko',
+                'filter-rugi-toko',
+                'rekap-penj-toko',
+                'terlaris-toko',
+                'laba-trx-toko',
+                'pajak-toko-select'
+            ].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = filterStoreOpts;
+                if (prev && (stores || []).includes(prev)) {
+                    el.value = prev;
+                }
+            });
+
+            // Isi dropdown perusahaan / penerbit (Master, Input Kulakan, & Filter Data Kulakan)
+            const pnbSet = new Set();
+            (penerbitMasters || []).forEach(p => {
+                const nm = String(p?.nama || '').trim();
+                if (nm && nm !== '-') pnbSet.add(nm);
+            });
+            (masterItems || []).forEach(m => {
+                const nm = String(m?.penerbit || '').trim();
+                if (nm && nm !== '-') pnbSet.add(nm);
+            });
+            (kulakanList || []).forEach(k => {
+                const nm = String(k?.penerbit || '').trim();
+                if (nm && nm !== '-') pnbSet.add(nm);
+            });
+            const pnbNames = Array.from(pnbSet).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+            const pnbOpts = pnbNames.map(n => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('');
+            const filterPnbOpts = `<option value="">Semua Perusahaan</option>` + pnbOpts;
+
+            ['filter-kul-penerbit', 'master-penerbit-filter'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = filterPnbOpts;
+                if (prev && pnbNames.includes(prev)) {
+                    el.value = prev;
+                }
+            });
+
+            const kulPnbSel = document.getElementById('kul-penerbit');
+            if (kulPnbSel) {
+                const prev = kulPnbSel.value;
+                kulPnbSel.innerHTML = pnbOpts || '<option value="Umum">Umum</option>';
+                if (prev && pnbNames.includes(prev)) {
+                    kulPnbSel.value = prev;
+                }
+            }
         }
         window.populateAllDropdowns = populateAllDropdowns;
 

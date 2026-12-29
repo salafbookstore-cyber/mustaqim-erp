@@ -5010,10 +5010,16 @@
             if (!tbody) return;
 
             const q = String(document.getElementById('cek-stok-search')?.value || '').toLowerCase().trim();
-            const filtered = (masterItems || []).filter(m => {
-                if (!m) return false;
+            const safeCalcHargaWeb = (harga, disc) => {
+                if (typeof calcHargaWeb === 'function') return calcHargaWeb(harga, disc);
+                const h = Math.max(0, Number(harga) || 0);
+                const d = Math.max(0, Math.min(100, Number(disc) || 0));
+                return Math.round(h * (1 - d / 100));
+            };
+            const filtered = (Array.isArray(masterItems) ? masterItems : []).filter(m => {
+                if (!m || typeof m !== 'object') return false;
                 if (!q) return true;
-                const hay = `${m.sku || ''} ${m.penerbit || ''} ${m.judul || ''}`.toLowerCase();
+                const hay = `${m.sku || ''} ${m.kode || ''} ${m.penerbit || ''} ${m.judul || ''} ${m.nama || ''}`.toLowerCase();
                 return hay.includes(q);
             });
 
@@ -5023,14 +5029,16 @@
             const pageItems = filtered.slice(startIdx, startIdx + CEK_STOK_PAGE_SIZE);
 
             tbody.innerHTML = pageItems.map((m, idx) => {
-                const stok = Number(m.jum) || 0;
+                const stok = Number(m.jum ?? m.stok ?? 0) || 0;
                 const loc = m.lokasi || { display: stok, g1: 0, g2: 0, g3: 0 };
-                const hargaAsli = Number(m.harga) || 0;
-                const discWeb = Number(m.discUmum ?? m.discWeb) || 0;
-                const hargaWeb = calcHargaWeb(hargaAsli, discWeb);
-                const beratGr = Number(m.berat) || 0;
+                const hargaAsli = Number(m.harga ?? m.hargaAsli ?? 0) || 0;
+                const discWeb = Number(m.discUmum ?? m.discWeb ?? 0) || 0;
+                const hargaWeb = safeCalcHargaWeb(hargaAsli, discWeb);
+                const beratGr = Number(m.berat ?? 0) || 0;
                 const rawSku = String(m.sku || m.kode || m.id || '-').trim();
                 const skuEsc = escapeHTML(rawSku);
+                const penerbitLabel = escapeHTML(String(m.penerbit || '-'));
+                const judulLabel = escapeHTML(String(m.judul || m.nama || '-'));
 
                 return `
                     <tr class="hover:bg-blue-50/40">
@@ -5040,8 +5048,8 @@
                                 ${skuEsc}
                             </button>
                         </td>
-                        <td class="px-3 py-2 font-bold text-slate-700">${escapeHTML(m.penerbit || '-')}</td>
-                        <td class="px-3 py-2 font-semibold text-slate-900">${escapeHTML(m.judul || '-')}</td>
+                        <td class="px-3 py-2 font-bold text-slate-700">${penerbitLabel}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-900">${judulLabel}</td>
                         <td class="px-3 py-2 text-center">
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${stok <= 0 ? 'bg-rose-100 text-rose-700' : stok < 5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
                                 ${formatRibuan(stok)}

@@ -4751,33 +4751,49 @@
             const q = String(document.getElementById('filter-harga-search')?.value || '').toLowerCase().trim();
             const toko = String(document.getElementById('filter-harga-toko')?.value || '').trim();
 
-            const rawList = Array.isArray(savedHargaList) ? savedHargaList : [];
+            // Fallback baca dari localStorage jika savedHargaList di memori kosong
+            let rawList = Array.isArray(savedHargaList) ? savedHargaList : [];
+            if (rawList.length === 0) {
+                try {
+                    const rawState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                    const altList = rawState?.savedHargaList || rawState?.hargaList || rawState?.saved_harga_list || [];
+                    if (Array.isArray(altList) && altList.length > 0) {
+                        savedHargaList = altList;
+                        rawList = altList;
+                    }
+                } catch (e) {}
+            }
+
             const list = rawList.filter(h => {
                 if (!h || typeof h !== 'object') return false;
-                const hToko = String(h.toko || h.store || '').trim();
-                const hSku = String(h.sku || h.kode || '').trim();
-                const hJudul = String(h.judul || h.nama || '').trim();
+                const hToko = String(h.toko || h.store || h.namaToko || '').trim();
+                const hSku = String(h.sku || h.kode || h.kodeItem || '').trim();
+                const hJudul = String(h.judul || h.nama || h.namaProduk || '').trim();
                 const hMp = String(h.marketplace || h.channel || '').trim();
-                if (toko && hToko !== toko) return false;
+                if (toko && hToko && hToko !== toko) return false;
                 if (q && !`${hSku} ${hJudul} ${hMp} ${hToko}`.toLowerCase().includes(q)) return false;
                 return true;
             });
 
+            const badge = document.getElementById('badge-harga');
+            if (badge) badge.textContent = String(rawList.length);
+
             tbody.innerHTML = list.slice(0, 300).map((h, i) => {
-                const laba = Number(h.labaBersih ?? h.laba ?? 0) || 0;
-                const hSku = String(h.sku || h.kode || '-').trim();
-                const hJudul = String(h.judul || h.nama || '-').trim();
-                const hToko = String(h.toko || h.store || '-').trim();
+                const laba = Number(h.labaBersih ?? h.laba ?? h.laba_bersih ?? 0) || 0;
+                const hSku = String(h.sku || h.kode || h.kodeItem || '-').trim();
+                const hJudul = String(h.judul || h.nama || h.namaProduk || '-').trim();
+                const hToko = String(h.toko || h.store || h.namaToko || '-').trim();
                 const hMp = String(h.marketplace || h.channel || 'Shopee').trim();
-                const hHargaJual = Number(h.hargaJual ?? h.harga ?? 0) || 0;
-                let hppVal = Number(h.hpp || h.hppNet || h.modal || 0);
+                const hHargaJual = Number(h.hargaJual ?? h.harga ?? h.harga_jual ?? 0) || 0;
+                let hppVal = Number(h.hpp ?? h.hppNet ?? h.modal ?? 0);
                 if (!hppVal && (hSku || hJudul)) {
                     const m = findMasterItemByQuery(hSku || hJudul);
                     if (m) {
                         hppVal = Math.round((Number(m.harga) || 0) * (1 - (Number(m.dis) || 0) / 100));
                     }
                 }
-                const idEsc = escapeHTML(String(h.id || `${hSku}-${hToko}-${hMp}-${i}`));
+                const itemId = String(h.id || `${hSku}-${hToko}-${hMp}-${i}`);
+                const idEsc = escapeHTML(itemId);
                 return `
                     <tr class="hover:bg-indigo-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
@@ -4792,11 +4808,11 @@
                         </td>
                         <td class="px-4 py-2.5 text-right font-black whitespace-nowrap ${laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${formatRibuan(laba)}</td>
                         <td class="px-4 py-2.5 text-center">
-                            <button type="button" onclick="savedHargaList = savedHargaList.filter(x => x.id !== '${idEsc}'); saveAllToStorage(); renderDataHargaTable();" class="text-rose-500 hover:text-rose-700 font-black">✕</button>
+                            <button type="button" onclick="savedHargaList = savedHargaList.filter(x => String(x.id || '') !== '${idEsc}'); saveAllToStorage(); renderDataHargaTable();" class="text-rose-500 hover:text-rose-700 font-black">✕</button>
                         </td>
                     </tr>
                 `;
-            }).join('') || `<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">${rawList.length ? 'Tidak ada data perhitungan harga yang cocok dengan filter.' : 'Belum ada data perhitungan harga tersimpan (0 data). Simpan dulu dari Input Perhitungan Harga atau Update Massal Harga.'}</td></tr>`;
+            }).join('') || `<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">${rawList.length ? 'Tidak ada data perhitungan harga yang cocok dengan filter.' : 'Belum ada data perhitungan harga tersimpan (0 data). Coba klik Tarik (Pull) dari Cloud di menu Backup & Restore Data atau simpan dari Input Perhitungan Harga.'}</td></tr>`;
         }
         window.renderDataHargaTable = renderDataHargaTable;
 

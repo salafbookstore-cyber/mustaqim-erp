@@ -5371,16 +5371,23 @@
 
         const SUPABASE_CONFIG_KEY = 'mustaqim_supabase_config_v1';
         const BRANDING_CONFIG_KEY = 'mustaqim_branding_config_v1';
-        const DEFAULT_SB_URL = 'https://jljzoyqzqzqzqzqzqzqz.supabase.co';
-        const DEFAULT_SB_KEY = 'sb_publishable_replace_with_your_key';
+        const DEFAULT_SB_URL = 'https://gfevispuftdzrmewpsbm.supabase.co';
+        const DEFAULT_SB_KEY = 'sb_publishable_js8Id9Ja8sOgtRz_d5u4YQ_HmmYv11n';
+
+        function isPlaceholderSupabaseValue(val) {
+            const s = String(val || '').trim().toLowerCase();
+            return !s || s.includes('replace_with_your_key') || s.includes('qzqzqzqz');
+        }
 
         function getSupabaseConfig() {
             try {
                 const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
                 const parsed = raw ? JSON.parse(raw) : {};
+                const savedUrl = String(parsed?.url || '').trim();
+                const savedKey = String(parsed?.key || '').trim();
                 return {
-                    url: String(parsed?.url || DEFAULT_SB_URL || '').trim(),
-                    key: String(parsed?.key || DEFAULT_SB_KEY || '').trim()
+                    url: !isPlaceholderSupabaseValue(savedUrl) ? savedUrl : DEFAULT_SB_URL,
+                    key: !isPlaceholderSupabaseValue(savedKey) ? savedKey : DEFAULT_SB_KEY
                 };
             } catch (e) {
                 return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };

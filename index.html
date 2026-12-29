@@ -5276,6 +5276,13 @@
             return Number(cleaned) || 0;
         }
 
+        function calcHargaWeb(harga, discPct) {
+            const h = Math.max(0, Number(harga) || 0);
+            const d = Math.max(0, Math.min(100, Number(discPct) || 0));
+            return Math.round(h * (1 - d / 100));
+        }
+        window.calcHargaWeb = calcHargaWeb;
+
         function todayISO() {
             const d = new Date();
             const pad = (n) => String(n).padStart(2, '0');

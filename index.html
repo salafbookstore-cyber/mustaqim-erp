@@ -1119,7 +1119,7 @@
                                 <thead class="bg-slate-100 text-slate-700 font-extrabold uppercase border-b border-slate-200">
                                     <tr>
                                         <th class="px-3 py-3 w-10">NO</th>
-                                        <th class="px-3 py-3">SKU</th>
+                                        <th class="px-3 py-3 whitespace-nowrap">SKU</th>
                                         <th class="px-3 py-3">PERUSAHAAN</th>
                                         <th class="px-3 py-3 min-w-[200px]">NAMA PRODUK</th>
                                         <th class="px-3 py-3 text-center">STOK</th>
@@ -5008,12 +5008,17 @@
                 const discWeb = Number(m.discUmum ?? m.discWeb) || 0;
                 const hargaWeb = calcHargaWeb(hargaAsli, discWeb);
                 const beratGr = Number(m.berat) || 0;
-                const skuEsc = escapeHTML(m.sku || '');
+                const rawSku = String(m.sku || m.kode || m.id || '-').trim();
+                const skuEsc = escapeHTML(rawSku);
 
                 return `
                     <tr class="hover:bg-blue-50/40">
                         <td class="px-3 py-2 text-center font-bold text-slate-400">${startIdx + idx + 1}</td>
-                        <td class="px-3 py-2 font-black text-blue-700 whitespace-nowrap">${skuEsc}</td>
+                        <td class="px-3 py-2 whitespace-nowrap">
+                            <button type="button" onclick="copyTextToClipboard('${skuEsc}', 'SKU ${skuEsc} disalin.')" title="Klik untuk salin SKU" class="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 font-black text-blue-800 text-[11px] transition">
+                                ${skuEsc}
+                            </button>
+                        </td>
                         <td class="px-3 py-2 font-bold text-slate-700">${escapeHTML(m.penerbit || '-')}</td>
                         <td class="px-3 py-2 font-semibold text-slate-900">${escapeHTML(m.judul || '-')}</td>
                         <td class="px-3 py-2 text-center">
@@ -5195,6 +5200,40 @@
         function escapeHTML(str) {
             return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
         }
+
+        function copyTextToClipboard(text, successMsg = 'Teks berhasil disalin.') {
+            const value = String(text ?? '');
+            const fallbackCopy = () => {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = value;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok) {
+                        showToast(successMsg, 'info');
+                        return true;
+                    }
+                } catch (e) {}
+                showToast('Clipboard diblokir browser. Salin manual: ' + value, 'warning');
+                return false;
+            };
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(value).then(() => {
+                    showToast(successMsg, 'info');
+                }).catch(() => {
+                    fallbackCopy();
+                });
+            } else {
+                fallbackCopy();
+            }
+        }
+        window.copyTextToClipboard = copyTextToClipboard;
 
         function formatRibuan(num) {
             const n = Math.round(Number(num) || 0);
@@ -5811,6 +5850,41 @@
         window.changeQuranQari = changeQuranQari;
         window.prevQuranSurah = prevQuranSurah;
         window.nextQuranSurah = nextQuranSurah;
+
+        const DAILY_DOAS = [
+            {
+                title: 'Doa Memohon Rezeki yang Halal',
+                arab: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا',
+                arti: '"Ya Allah, sungguh aku memohon kepada-Mu ilmu yang bermanfaat, rezeki yang halal (thayyib), dan amal yang diterima." (HR. Ibnu Majah)'
+            },
+            {
+                title: 'Doa Mencukupkan Diri dari yang Haram',
+                arab: 'اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ، وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ',
+                arti: '"Ya Allah, cukupkanlah aku dengan yang halal dari-Mu agar terhindar dari yang haram, dan kayakanlah aku dengan karunia-Mu dari selain-Mu." (HR. Tirmidzi)'
+            },
+            {
+                title: 'Doa Keberkahan dalam Jual Beli',
+                arab: 'اللَّهُمَّ بَارِكْ لِأُمَّتِي فِي بُكُورِهَا',
+                arti: '"Ya Allah, berkahilah umatku pada waktu paginya." (HR. Abu Dawud & Tirmidzi)'
+            }
+        ];
+        let dailyDoaIndex = 0;
+
+        function renderDailyDoa() {
+            const item = DAILY_DOAS[dailyDoaIndex % DAILY_DOAS.length];
+            const titleEl = document.getElementById('home-doa-title');
+            const arabEl = document.getElementById('home-doa-arab');
+            const artiEl = document.getElementById('home-doa-arti');
+            if (titleEl) titleEl.textContent = item.title;
+            if (arabEl) arabEl.textContent = item.arab;
+            if (artiEl) artiEl.textContent = item.arti;
+        }
+
+        function nextDailyDoa() {
+            dailyDoaIndex = (dailyDoaIndex + 1) % DAILY_DOAS.length;
+            renderDailyDoa();
+        }
+        window.nextDailyDoa = nextDailyDoa;
 
         // -------------------- JADWAL SHALAT & PENGINGAT ADZAN --------------------
         const PRAYER_CITY_KEY = 'mustaqim_prayer_city_v1';

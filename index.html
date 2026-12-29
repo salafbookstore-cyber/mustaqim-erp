@@ -4751,34 +4751,44 @@
             const q = String(document.getElementById('filter-harga-search')?.value || '').toLowerCase().trim();
             const toko = String(document.getElementById('filter-harga-toko')?.value || '').trim();
 
-            const list = (savedHargaList || []).filter(h => {
-                if (!h) return false;
-                if (toko && h.toko !== toko) return false;
-                if (q && !`${h.sku || ''} ${h.judul || ''} ${h.marketplace || ''} ${h.toko || ''}`.toLowerCase().includes(q)) return false;
+            const rawList = Array.isArray(savedHargaList) ? savedHargaList : [];
+            const list = rawList.filter(h => {
+                if (!h || typeof h !== 'object') return false;
+                const hToko = String(h.toko || h.store || '').trim();
+                const hSku = String(h.sku || h.kode || '').trim();
+                const hJudul = String(h.judul || h.nama || '').trim();
+                const hMp = String(h.marketplace || h.channel || '').trim();
+                if (toko && hToko !== toko) return false;
+                if (q && !`${hSku} ${hJudul} ${hMp} ${hToko}`.toLowerCase().includes(q)) return false;
                 return true;
             });
 
             tbody.innerHTML = list.slice(0, 300).map((h, i) => {
-                const laba = Number(h.labaBersih) || 0;
+                const laba = Number(h.labaBersih ?? h.laba ?? 0) || 0;
+                const hSku = String(h.sku || h.kode || '-').trim();
+                const hJudul = String(h.judul || h.nama || '-').trim();
+                const hToko = String(h.toko || h.store || '-').trim();
+                const hMp = String(h.marketplace || h.channel || 'Shopee').trim();
+                const hHargaJual = Number(h.hargaJual ?? h.harga ?? 0) || 0;
                 let hppVal = Number(h.hpp || h.hppNet || h.modal || 0);
-                if (!hppVal && (h.sku || h.judul)) {
-                    const m = findMasterItemByQuery(h.sku || h.judul);
+                if (!hppVal && (hSku || hJudul)) {
+                    const m = findMasterItemByQuery(hSku || hJudul);
                     if (m) {
                         hppVal = Math.round((Number(m.harga) || 0) * (1 - (Number(m.dis) || 0) / 100));
                     }
                 }
-                const idEsc = escapeHTML(h.id);
+                const idEsc = escapeHTML(String(h.id || `${hSku}-${hToko}-${hMp}-${i}`));
                 return `
                     <tr class="hover:bg-indigo-50/40">
                         <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
                         <td class="px-4 py-2.5 font-bold whitespace-nowrap">${escapeHTML(h.tanggal || '-')}</td>
-                        <td class="px-4 py-2.5 font-bold text-slate-700">${escapeHTML(h.toko || '-')}</td>
-                        <td class="px-4 py-2.5">${getMarketplaceBadgeHTML(h.marketplace || 'Shopee')}</td>
-                        <td class="px-4 py-2.5 font-black text-blue-700 whitespace-nowrap">${escapeHTML(h.sku || '-')}</td>
-                        <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHTML(h.judul || '-')}</td>
+                        <td class="px-4 py-2.5 font-bold text-slate-700">${escapeHTML(hToko)}</td>
+                        <td class="px-4 py-2.5">${getMarketplaceBadgeHTML(hMp)}</td>
+                        <td class="px-4 py-2.5 font-black text-blue-700 whitespace-nowrap">${escapeHTML(hSku)}</td>
+                        <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHTML(hJudul)}</td>
                         <td class="px-4 py-2.5 text-right font-bold whitespace-nowrap">Rp ${formatRibuan(hppVal)}</td>
                         <td class="px-3 py-1.5 text-right whitespace-nowrap">
-                            <input type="text" value="${formatRibuan(Number(h.hargaJual) || 0)}" oninput="formatNumericInput(this)" onchange="updateSavedHargaJual('${idEsc}', this.value)" class="w-28 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-right font-black text-slate-900 text-xs outline-none focus:border-indigo-600">
+                            <input type="text" value="${formatRibuan(hHargaJual)}" oninput="formatNumericInput(this)" onchange="updateSavedHargaJual('${idEsc}', this.value)" class="w-28 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-right font-black text-slate-900 text-xs outline-none focus:border-indigo-600">
                         </td>
                         <td class="px-4 py-2.5 text-right font-black whitespace-nowrap ${laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${formatRibuan(laba)}</td>
                         <td class="px-4 py-2.5 text-center">
@@ -4786,7 +4796,7 @@
                         </td>
                     </tr>
                 `;
-            }).join('') || '<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">Belum ada data perhitungan harga tersimpan.</td></tr>';
+            }).join('') || `<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">${rawList.length ? 'Tidak ada data perhitungan harga yang cocok dengan filter.' : 'Belum ada data perhitungan harga tersimpan (0 data). Simpan dulu dari Input Perhitungan Harga atau Update Massal Harga.'}</td></tr>`;
         }
         window.renderDataHargaTable = renderDataHargaTable;
 

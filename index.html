@@ -195,6 +195,14 @@
             background-color: #0f214d;
             color: #ffffff;
         }
+        #tab-keuangan-kas table thead th {
+            background-color: #0f214d !important;
+            color: #ffffff !important;
+        }
+        #tab-master-toko table thead th {
+            background-color: #0f214d !important;
+            color: #ffffff !important;
+        }
         #tab-input-penjualan-wa table tbody tr,
         #tab-input-kulakan table tbody tr,
         #tab-input-pencairan table tbody tr,
@@ -1168,7 +1176,7 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">NAMA TOKO</label>
-                                <select id="penj-toko" onchange="refreshPenjualanRowsPricing()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600"></select>
+                                <select id="penj-toko" onchange="syncPenjualanChannelDropdownByStore(); refreshPenjualanRowsPricing();" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600"></select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">CHANNEL / MARKETPLACE</label>
@@ -1491,7 +1499,7 @@
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">TOKO</label>
-                                <select id="cair-master-toko" onchange="syncMasterPencairanToRows()" class="store-dropdown w-full px-3 py-2 rounded-xl border-2 border-lime-500 bg-white font-bold outline-none focus:border-emerald-600"></select>
+                                <select id="cair-master-toko" onchange="syncPencairanChannelDropdownByStore(); syncMasterPencairanToRows();" class="store-dropdown w-full px-3 py-2 rounded-xl border-2 border-lime-500 bg-white font-bold outline-none focus:border-emerald-600"></select>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">MARKETPLACE</label>
@@ -3413,6 +3421,7 @@
                                 <tbody id="master-barang-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
                             </table>
                         </div>
+                        <div id="master-barang-pagination" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-bold"></div>
                     </div>
                 </div>
             </section>
@@ -5214,9 +5223,19 @@
         function debouncedRenderMasterTable() {
             clearTimeout(masterDebounceTimer);
             masterDebounceTimer = setTimeout(() => {
+                masterTablePage = 1;
                 if (typeof renderMasterTable === 'function') renderMasterTable();
             }, 250);
         }
+
+        let masterTablePage = 1;
+        const MASTER_TABLE_PAGE_SIZE = 100;
+
+        function setMasterTablePage(page) {
+            masterTablePage = Math.max(1, Number(page) || 1);
+            renderMasterTable();
+        }
+        window.setMasterTablePage = setMasterTablePage;
 
         function updateMasterItemPriceDisc(itemId, field, rawVal) {
             const m = (masterItems || []).find(item => item && item.id === itemId);
@@ -5247,6 +5266,7 @@
 
         function renderMasterTable() {
             const tbody = document.getElementById('master-barang-tbody');
+            const pagEl = document.getElementById('master-barang-pagination');
             if (!tbody) return;
             const q = String(document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
             const pnb = String(document.getElementById('master-penerbit-filter')?.value || '').trim();
@@ -5268,8 +5288,10 @@
                 return true;
             });
 
-            const maxRows = 500;
-            const visibleRows = filtered.slice(0, maxRows);
+            const totalPages = Math.max(1, Math.ceil(filtered.length / MASTER_TABLE_PAGE_SIZE));
+            if (masterTablePage > totalPages) masterTablePage = totalPages;
+            const startIdx = (masterTablePage - 1) * MASTER_TABLE_PAGE_SIZE;
+            const visibleRows = filtered.slice(startIdx, startIdx + MASTER_TABLE_PAGE_SIZE);
 
             const rowsHtml = visibleRows.map((m, idx) => {
                 const stok = Number(m.jum ?? m.stok ?? 0) || 0;
@@ -5282,7 +5304,7 @@
                 const discReseller = Number(m.discReseller ?? 0) || 0;
                 const discAgen = Number(m.discAgen ?? 0) || 0;
                 const discDistributor = Number(m.discDistributor ?? 0) || 0;
-                const rawId = String(m.id || m.sku || idx);
+                const rawId = String(m.id || m.sku || (startIdx + idx));
                 const idEsc = escapeHTML(rawId);
                 const skuLabel = escapeHTML(String(m.sku || m.kode || '-'));
                 const judulLabel = escapeHTML(String(m.judul || m.nama || '-'));
@@ -5290,7 +5312,7 @@
 
                 return `
                     <tr class="hover:bg-blue-50/40">
-                        <td class="px-3 py-2 text-center font-bold text-slate-400">${idx + 1}</td>
+                        <td class="px-3 py-2 text-center font-bold text-slate-400">${startIdx + idx + 1}</td>
                         <td class="px-3 py-2 font-bold text-slate-700">${penerbitLabel}</td>
                         <td class="px-3 py-2 font-extrabold text-slate-900">${judulLabel}</td>
                         <td class="px-3 py-2 text-center font-black ${stok <= 0 ? 'text-rose-600' : 'text-emerald-700'}">${formatRibuan(stok)}</td>
@@ -5324,11 +5346,18 @@
                 `;
             }).join('');
 
-            const infoRow = filtered.length > maxRows
-                ? `<tr class="bg-amber-50"><td colspan="18" class="px-4 py-2.5 text-center text-amber-900 font-extrabold text-xs">Menampilkan ${maxRows} dari ${formatRibuan(filtered.length)} produk. Gunakan kolom pencarian atau filter perusahaan untuk melihat sisanya.</td></tr>`
-                : '';
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="18" class="p-6 text-center text-slate-400 font-bold">Belum ada data barang pada Master Tabel Barang.</td></tr>';
 
-            tbody.innerHTML = (rowsHtml + infoRow) || '<tr><td colspan="18" class="p-6 text-center text-slate-400 font-bold">Belum ada data barang pada Master Tabel Barang.</td></tr>';
+            if (pagEl) {
+                pagEl.innerHTML = `
+                    <span>Menampilkan ${filtered.length ? startIdx + 1 : 0}–${Math.min(filtered.length, startIdx + MASTER_TABLE_PAGE_SIZE)} dari ${formatRibuan(filtered.length)} produk</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" ${masterTablePage <= 1 ? 'disabled' : ''} onclick="setMasterTablePage(${masterTablePage - 1})" class="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-extrabold">← Prev</button>
+                        <span>Hal ${masterTablePage} / ${totalPages}</span>
+                        <button type="button" ${masterTablePage >= totalPages ? 'disabled' : ''} onclick="setMasterTablePage(${masterTablePage + 1})" class="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-extrabold">Next →</button>
+                    </div>
+                `;
+            }
         }
         window.renderMasterTable = renderMasterTable;
 
@@ -8148,7 +8177,14 @@
                 const absIdx = startIdx + localIdx;
                 const tokoVal = item.toko || defaultToko;
                 const jenisVal = item.jenis || defaultJenis;
-                const mpVal = item.marketplace || defaultMp;
+                const channelMap = (storeChannels && storeChannels[tokoVal]) ? storeChannels[tokoVal] : {};
+                const activeChannels = MARKETPLACES.filter(ch => channelMap[ch] !== false);
+                const mpVal = (item.marketplace && activeChannels.includes(item.marketplace))
+                    ? item.marketplace
+                    : (activeChannels.includes(defaultMp) ? defaultMp : (activeChannels[0] || ''));
+                const mpOpts = activeChannels.length
+                    ? activeChannels.map(ch => `<option value="${escapeHTML(ch)}" ${mpVal === ch ? 'selected' : ''}>${escapeHTML(ch)}</option>`).join('')
+                    : '<option value="">Tidak ada channel aktif</option>';
                 const tokoOpts = (stores || []).map(s => `<option value="${escapeHTML(s)}" ${s === tokoVal ? 'selected' : ''}>${escapeHTML(s)}</option>`).join('');
 
                 const tr = document.createElement('tr');
@@ -8166,12 +8202,7 @@
                     </td>
                     <td class="px-2 py-1.5">
                         <select ${item.manualMp ? 'data-manual="1"' : ''} onchange="this.dataset.manual='1'" class="cair-mp w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold outline-none focus:border-emerald-600">
-                            <option value="Website" ${mpVal === 'Website' ? 'selected' : ''}>Website</option>
-                            <option value="Shopee" ${mpVal === 'Shopee' ? 'selected' : ''}>Shopee</option>
-                            <option value="Lazada" ${mpVal === 'Lazada' ? 'selected' : ''}>Lazada</option>
-                            <option value="Tiktok" ${mpVal === 'Tiktok' ? 'selected' : ''}>Tiktok</option>
-                            <option value="Tiktok Tokped" ${mpVal === 'Tiktok Tokped' ? 'selected' : ''}>Tiktok Tokped</option>
-                            <option value="Blibli" ${mpVal === 'Blibli' ? 'selected' : ''}>Blibli</option>
+                            ${mpOpts}
                         </select>
                     </td>
                     <td class="px-2 py-1.5">
@@ -10121,6 +10152,12 @@
             if (document.getElementById('harga-toko-select')?.value === storeName) {
                 renderHitungHargaRows(Boolean(selectedHargaItem), savedHargaList);
             }
+            if (document.getElementById('penj-toko')?.value === storeName && typeof syncPenjualanChannelDropdownByStore === 'function') {
+                syncPenjualanChannelDropdownByStore();
+            }
+            if (document.getElementById('cair-master-toko')?.value === storeName && typeof syncPencairanChannelDropdownByStore === 'function') {
+                syncPencairanChannelDropdownByStore();
+            }
             showToast(
                 `${storeName} di ${channel}: ${storeChannels[storeName][channel] ? 'Aktif (✔)' : 'Nonaktif (✘)'}`,
                 'info'
@@ -10128,38 +10165,75 @@
         }
         window.toggleStoreChannel = toggleStoreChannel;
 
+        function syncPenjualanChannelDropdownByStore() {
+            const tokoSel = document.getElementById('penj-toko');
+            const mpSel = document.getElementById('penj-marketplace');
+            if (!tokoSel || !mpSel) return;
+            ensureDefaultAdminRates();
+            const tokoName = String(tokoSel.value || stores[0] || '').trim();
+            const prevVal = String(mpSel.value || '').trim();
+            const channelMap = (storeChannels && storeChannels[tokoName]) ? storeChannels[tokoName] : {};
+            const activeChannels = MARKETPLACES.filter(ch => channelMap[ch] !== false);
+            const finalOptions = activeChannels;
+            mpSel.innerHTML = finalOptions.length
+                ? finalOptions.map(ch => `<option value="${escapeHTML(ch)}">${escapeHTML(ch)}</option>`).join('')
+                : '<option value="">Tidak ada channel aktif</option>';
+            if (prevVal && finalOptions.includes(prevVal)) {
+                mpSel.value = prevVal;
+            } else {
+                mpSel.value = finalOptions[0] || '';
+            }
+        }
+        window.syncPenjualanChannelDropdownByStore = syncPenjualanChannelDropdownByStore;
+
+        function syncPencairanChannelDropdownByStore() {
+            const tokoSel = document.getElementById('cair-master-toko');
+            const mpSel = document.getElementById('cair-master-marketplace');
+            if (!tokoSel || !mpSel) return;
+            ensureDefaultAdminRates();
+            const tokoName = String(tokoSel.value || stores[0] || '').trim();
+            const prevVal = String(mpSel.value || '').trim();
+            const channelMap = (storeChannels && storeChannels[tokoName]) ? storeChannels[tokoName] : {};
+            const activeChannels = MARKETPLACES.filter(ch => channelMap[ch] !== false);
+            mpSel.innerHTML = activeChannels.length
+                ? activeChannels.map(ch => `<option value="${escapeHTML(ch)}">${escapeHTML(ch)}</option>`).join('')
+                : '<option value="">Tidak ada channel aktif</option>';
+            if (prevVal && activeChannels.includes(prevVal)) {
+                mpSel.value = prevVal;
+            } else {
+                mpSel.value = activeChannels[0] || '';
+            }
+            if (typeof renderCairInputPage === 'function') {
+                renderCairInputPage();
+            }
+        }
+        window.syncPencairanChannelDropdownByStore = syncPencairanChannelDropdownByStore;
+
         function renderStoreList() {
             const container = document.getElementById('store-list-container');
             if (!container) return;
             ensureDefaultAdminRates();
-            if (Array.isArray(stores) && stores.length > 1) {
-                stores.sort((a, b) => String(a || '').localeCompare(String(b || ''), 'id', { sensitivity: 'base' }));
-            }
-            if (stores.length === 0) {
-                container.innerHTML = '<div class="text-xs text-slate-400 font-bold text-center py-6">Belum ada toko terdaftar.</div>';
-                return;
-            }
             container.innerHTML = `
-                <table class="w-full text-xs border-collapse border border-slate-300">
+                <table class="w-full text-xs border-collapse">
                     <thead>
-                        <tr class="bg-slate-100 text-slate-900 font-black uppercase text-[11px]">
-                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-center w-10">NO</th>
-                            <th rowspan="2" class="px-4 py-2.5 border border-slate-300 text-left min-w-[190px]">NAMA TOKO</th>
-                            <th colspan="${MARKETPLACES.length}" class="px-3 py-2 border border-slate-300 text-center bg-blue-50 text-blue-950">TOKO TERSEBUT ADA DI</th>
-                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[200px]">ALAMAT TOKO</th>
-                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[140px]">NO. HP / WA</th>
+                        <tr class="bg-[#0f214d] text-white font-extrabold uppercase">
+                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-center w-12">NO</th>
+                            <th rowspan="2" class="px-4 py-2.5 border border-slate-300 text-left">NAMA TOKO</th>
+                            <th colspan="${MARKETPLACES.length}" class="px-3 py-2 border border-slate-300 text-center">CHANNEL / MARKETPLACE AKTIF</th>
+                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[180px]">ALAMAT</th>
+                            <th rowspan="2" class="px-3 py-2.5 border border-slate-300 text-left min-w-[125px]">NO. HP</th>
                             <th rowspan="2" class="px-2 py-2.5 border border-slate-300 text-center w-12">AKSI</th>
                         </tr>
-                        <tr class="bg-slate-50 text-slate-800 font-extrabold text-[11px]">
-                            ${MARKETPLACES.map(mp => `<th class="px-2.5 py-2 border border-slate-300 text-center whitespace-nowrap">${escapeHTML(mp)}</th>`).join('')}
+                        <tr class="bg-[#172554] text-white font-bold text-[10px] uppercase">
+                            ${MARKETPLACES.map(mp => `<th class="px-2 py-2 border border-slate-300 text-center whitespace-nowrap">${escapeHTML(mp)}</th>`).join('')}
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 bg-white">
-                        ${stores.map((s, i) => {
-                            const prof = storeProfiles?.[s] || {};
+                        ${(stores || []).map((s, i) => {
+                            const prof = (storeProfiles && storeProfiles[s]) ? storeProfiles[s] : {};
                             const sEnc = encodeURIComponent(s);
                             return `
-                            <tr class="hover:bg-blue-50/30">
+                            <tr class="hover:bg-amber-50/30">
                                 <td class="px-3 py-2.5 border border-slate-200 text-center font-bold text-slate-500">${i + 1}</td>
                                 <td class="px-4 py-2.5 border border-slate-200 font-extrabold text-slate-900 whitespace-nowrap">${escapeHTML(s)}</td>
                                 ${MARKETPLACES.map(mp => {
@@ -15987,6 +16061,13 @@
                         kulPnbList.innerHTML = pnbNames.map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
                     }
                 }
+            }
+
+            if (typeof syncPenjualanChannelDropdownByStore === 'function') {
+                syncPenjualanChannelDropdownByStore();
+            }
+            if (typeof syncPencairanChannelDropdownByStore === 'function') {
+                syncPencairanChannelDropdownByStore();
             }
         }
         window.populateAllDropdowns = populateAllDropdowns;

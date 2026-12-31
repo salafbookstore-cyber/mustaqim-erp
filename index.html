@@ -15357,6 +15357,9 @@
                                 ? deletedIds[collectionKey].map(id => String(id))
                                 : []
                         );
+                        if (deletedSet.has('__CLEAR_ALL__')) {
+                            return Array.isArray(localArr) ? localArr.filter(item => item && item.id && !deletedSet.has(String(item.id))) : [];
+                        }
                         const map = new Map();
                         (Array.isArray(remoteArr) ? remoteArr : []).forEach(item => {
                             if (item && item.id && !deletedSet.has(String(item.id))) {
@@ -15635,13 +15638,19 @@
         window.importMasterExcel = importMasterExcel;
 
         function confirmClearAllMaster() {
+            if (!Array.isArray(deletedIds.masterItems)) deletedIds.masterItems = [];
+            (masterItems || []).forEach(m => {
+                if (m?.id) recordDeletedKey('masterItems', String(m.id));
+            });
+            recordDeletedKey('masterItems', '__CLEAR_ALL__');
             masterItems = [];
             rebuildMasterIndex();
+            recordAuditLog('CLEAR_MASTER', 'Seluruh data Master Barang dikosongkan.');
             saveAllToStorage();
             populateAllDropdowns();
             renderMasterTable();
             renderCekStokTable();
-            showToast('Seluruh data Master Barang telah dikosongkan.', 'info');
+            showToast('Seluruh data Master Barang telah dikosongkan permanen.', 'info');
         }
         window.confirmClearAllMaster = confirmClearAllMaster;
 

@@ -3380,9 +3380,10 @@
                             <p class="text-xs text-blue-200">Kelola katalog buku/produk, HPP net, stok, dan diskon member</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <input type="file" id="import-master-excel-input" accept=".xlsx,.xls,.csv" class="hidden">
+                            <input type="file" id="import-master-excel-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="importMasterExcel(this)">
                             <button type="button" onclick="openModal('modal-add-master')" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">+ Tambah Barang</button>
                             <button type="button" onclick="openModal('modal-paste-master')" class="px-4 py-2 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-xs shadow">Paste Massal</button>
+                            <button type="button" onclick="document.getElementById('import-master-excel-input')?.click()" class="px-4 py-2 rounded-full bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs shadow">⬆ Import Excel</button>
                             <button type="button" onclick="backupMasterCSV()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
                             <button type="button" onclick="confirmClearAllMaster()" class="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow">Kosongkan</button>
                         </div>
@@ -15523,6 +15524,116 @@
         }
         window.backupMasterCSV = backupMasterCSV;
 
+        function importMasterExcel(inputEl) {
+            const file = inputEl?.files?.[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel (SheetJS) belum termuat.', 'error');
+                inputEl.value = '';
+                return;
+            }
+
+            const parsePct = (val) => {
+                if (typeof val === 'number') return Math.max(0, Math.min(100, val));
+                const cleaned = String(val ?? '').replace('%', '').replace(',', '.').trim();
+                const n = Number(cleaned);
+                return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+            };
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    if (!wb || !Array.isArray(wb.SheetNames) || wb.SheetNames.length === 0) {
+                        throw new Error('File Excel kosong');
+                    }
+
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+                    if (!rows.length) {
+                        showToast('Tidak ada baris data di dalam file Excel.', 'warning');
+                        return;
+                    }
+
+                    // Cek apakah baris pertama adalah header
+                    const firstRowText = (rows[0] || []).map(c => String(c || '').trim().toLowerCase()).join(' ');
+                    const startIdx = (firstRowText.includes('perusahaan') || firstRowText.includes('nama produk') || firstRowText.includes('sku')) ? 1 : 0;
+
+                    let added = 0;
+                    let updated = 0;
+                    const now = Date.now();
+
+                    for (let i = startIdx; i < rows.length; i++) {
+                        const r = Array.isArray(rows[i]) ? rows[i] : [];
+                        const penerbit = String(r[0] ?? '').trim() || '-';
+                        const judul = String(r[1] ?? '').trim();
+                        const sku = String(r[8] ?? '').trim().toUpperCase();
+                        if (!judul && !sku) continue;
+
+                        const stok = Math.max(0, Math.round(Number(String(r[2] ?? '0').replace(/[^\d.-]/g, '')) || 0));
+                        const harga = Math.max(0, parseAngka(r[3]));
+                        const dis = parsePct(r[4]);
+                        const berat = Math.max(0, Math.round(Number(String(r[7] ?? '0').replace(/[^\d.-]/g, '')) || 0));
+                        const discUmum = parsePct(r[9]);
+                        const discReseller = parsePct(r[11]);
+                        const discAgen = parsePct(r[13]);
+                        const discDistributor = parsePct(r[15]);
+
+                        const existing = sku ? findMasterItemByQuery(sku) : findMasterItemByQuery(judul);
+                        if (existing) {
+                            existing.penerbit = penerbit;
+                            existing.judul = judul || existing.judul;
+                            existing.jum = stok;
+                            existing.harga = harga;
+                            existing.dis = dis;
+                            existing.berat = berat;
+                            existing.sku = sku || existing.sku;
+                            existing.discUmum = discUmum;
+                            existing.discWeb = discUmum;
+                            existing.discReseller = discReseller;
+                            existing.discAgen = discAgen;
+                            existing.discDistributor = discDistributor;
+                            updated++;
+                        } else {
+                            masterItems.push({
+                                id: 'mst-imp-' + now + '-' + i,
+                                penerbit,
+                                judul: judul || sku,
+                                jum: stok,
+                                harga,
+                                dis,
+                                berat,
+                                sku: sku || ('SKU' + (masterItems.length + 1)),
+                                discUmum,
+                                discWeb: discUmum,
+                                discReseller,
+                                discAgen,
+                                discDistributor,
+                                lokasi: { display: stok, g1: 0, g2: 0, g3: 0 }
+                            });
+                            added++;
+                        }
+                    }
+
+                    rebuildMasterIndex();
+                    recordAuditLog('IMPORT_MASTER_EXCEL', `Tambah ${added} • Update ${updated} produk`);
+                    saveAllToStorage();
+                    populateAllDropdowns();
+                    renderMasterTable();
+                    renderCekStokTable();
+                    showToast(`Import Excel selesai: ${added} produk baru, ${updated} produk diperbarui!`, 'success');
+                } catch (err) {
+                    console.warn('importMasterExcel error:', err);
+                    showToast('Gagal membaca file Excel: ' + (err?.message || 'format tidak didukung'), 'error');
+                } finally {
+                    inputEl.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        window.importMasterExcel = importMasterExcel;
+
         function confirmClearAllMaster() {
             masterItems = [];
             rebuildMasterIndex();
@@ -15533,6 +15644,102 @@
             showToast('Seluruh data Master Barang telah dikosongkan.', 'info');
         }
         window.confirmClearAllMaster = confirmClearAllMaster;
+
+        function processPasteMaster() {
+            const raw = String(document.getElementById('paste-master-textarea')?.value || '').trim();
+            if (!raw) {
+                showToast('Tempel data barang dari Excel terlebih dahulu.', 'warning');
+                return;
+            }
+
+            const parsePct = (val) => {
+                if (typeof val === 'number') return Math.max(0, Math.min(100, val));
+                const cleaned = String(val ?? '').replace('%', '').replace(',', '.').trim();
+                const n = Number(cleaned);
+                return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0;
+            };
+
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let added = 0;
+            let updated = 0;
+            const now = Date.now();
+
+            lines.forEach((line, i) => {
+                const cols = line.includes('\t') ? line.split('\t') : line.split(/[,;]/);
+                if (cols.length < 2) return;
+
+                const lowFirst = String(cols[0] || '').trim().toLowerCase();
+                const lowSecond = String(cols[1] || '').trim().toLowerCase();
+                if (i === 0 && (lowFirst.includes('perusahaan') || lowSecond.includes('nama produk'))) return;
+
+                const penerbit = String(cols[0] ?? '').trim() || '-';
+                const judul = String(cols[1] ?? '').trim();
+                const sku = String(cols[8] ?? '').trim().toUpperCase();
+                if (!judul && !sku) return;
+
+                const stok = Math.max(0, Math.round(Number(String(cols[2] ?? '0').replace(/[^\d.-]/g, '')) || 0));
+                const harga = Math.max(0, parseAngka(cols[3]));
+                const dis = parsePct(cols[4]);
+                const berat = Math.max(0, Math.round(Number(String(cols[7] ?? '0').replace(/[^\d.-]/g, '')) || 0));
+                const discUmum = parsePct(cols[9]);
+                const discReseller = parsePct(cols[11]);
+                const discAgen = parsePct(cols[13]);
+                const discDistributor = parsePct(cols[15]);
+
+                const existing = sku ? findMasterItemByQuery(sku) : findMasterItemByQuery(judul);
+                if (existing) {
+                    existing.penerbit = penerbit;
+                    existing.judul = judul || existing.judul;
+                    existing.jum = stok;
+                    existing.harga = harga;
+                    existing.dis = dis;
+                    existing.berat = berat;
+                    existing.sku = sku || existing.sku;
+                    existing.discUmum = discUmum;
+                    existing.discWeb = discUmum;
+                    existing.discReseller = discReseller;
+                    existing.discAgen = discAgen;
+                    existing.discDistributor = discDistributor;
+                    updated++;
+                } else {
+                    masterItems.push({
+                        id: 'mst-paste-' + now + '-' + i,
+                        penerbit,
+                        judul: judul || sku,
+                        jum: stok,
+                        harga,
+                        dis,
+                        berat,
+                        sku: sku || ('SKU' + (masterItems.length + 1)),
+                        discUmum,
+                        discWeb: discUmum,
+                        discReseller,
+                        discAgen,
+                        discDistributor,
+                        lokasi: { display: stok, g1: 0, g2: 0, g3: 0 }
+                    });
+                    added++;
+                }
+            });
+
+            if (added === 0 && updated === 0) {
+                showToast('Tidak ada baris valid yang dapat disimpan. Pastikan format 17 kolom dipisahkan Tab dari Excel.', 'warning');
+                return;
+            }
+
+            rebuildMasterIndex();
+            recordAuditLog('PASTE_MASTER', `Tambah ${added} • Update ${updated} produk`);
+            saveAllToStorage();
+            populateAllDropdowns();
+            renderMasterTable();
+            renderCekStokTable();
+
+            const ta = document.getElementById('paste-master-textarea');
+            if (ta) ta.value = '';
+            closeModal('modal-paste-master');
+            showToast(`Paste Massal berhasil: ${added} produk baru, ${updated} produk diperbarui!`, 'success');
+        }
+        window.processPasteMaster = processPasteMaster;
 
         function savePenjualanBatch() {
             const tanggal = document.getElementById('penj-tanggal')?.value || todayISO();

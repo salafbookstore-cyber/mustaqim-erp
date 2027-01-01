@@ -9600,19 +9600,22 @@ const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
                         return Math.max(0, parseAngka(cleaned));
                     }
 
-                    // Deteksi baris header jika ada; tetap gunakan Kolom C (index 2) & Kolom H (index 7) sebagai acuan utama
-                    let skuColIdx = 2;
+                    // Deteksi baris header jika ada; Kolom C (Parent SKU) & Kolom F (SKU Ref. No.) serta Kolom H (Harga Diskon)
+                    let skuColIdx = 5;
+                    let parentSkuColIdx = 2;
                     let priceColIdx = 7;
                     let startRowIdx = 0;
                     const headerScanLimit = Math.min(rows.length, 8);
                     for (let rIdx = 0; rIdx < headerScanLimit; rIdx++) {
                         const row = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
                         const lowerRow = row.map(c => String(c || '').trim().toLowerCase());
-                        const foundSku = lowerRow.findIndex(c => c === 'sku' || c.includes('kode sku') || c.includes('parent sku'));
+                        const foundSku = lowerRow.findIndex(c => (c.includes('sku ref. no') && !c.includes('parent')) || c === 'sku' || c.includes('kode sku'));
+                        const foundParentSku = lowerRow.findIndex(c => c.includes('parent sku. ref. no') || c.includes('parent sku'));
                         const foundPrice = lowerRow.findIndex(c => c.includes('harga diskon') || c.includes('discount price'));
-                        if (foundSku !== -1 || foundPrice !== -1) {
-                            skuColIdx = foundSku !== -1 ? foundSku : 2;
-                            priceColIdx = foundPrice !== -1 ? foundPrice : 7;
+                        if (foundSku !== -1 || foundParentSku !== -1 || foundPrice !== -1) {
+                            if (foundSku !== -1) skuColIdx = foundSku;
+                            if (foundParentSku !== -1) parentSkuColIdx = foundParentSku;
+                            if (foundPrice !== -1) priceColIdx = foundPrice;
                             startRowIdx = rIdx + 1;
                             break;
                         }
@@ -9620,9 +9623,14 @@ const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
 
                     for (let rIdx = startRowIdx; rIdx < rows.length; rIdx++) {
                         const r = Array.isArray(rows[rIdx]) ? rows[rIdx] : [];
-                        const rawSkuCell = r[skuColIdx] !== undefined && r[skuColIdx] !== '' ? r[skuColIdx] : r[2];
-                        const sku = String(rawSkuCell || '').trim();
-                        if (!sku || ['sku', 'parent sku', 'kode sku', 'sku induk'].includes(sku.toLowerCase())) continue;
+                        // Fallback dua arah: utamakan SKU Ref. No.(Optional) [Kolom F], jika kosong ambil dari Parent SKU. Ref. No.(Optional) [Kolom C]
+                        let skuRefVal = skuColIdx !== -1 ? String(r[skuColIdx] ?? '').trim() : '';
+                        let parentSkuVal = parentSkuColIdx !== -1 ? String(r[parentSkuColIdx] ?? '').trim() : '';
+                        if (!skuRefVal && parentSkuVal) skuRefVal = parentSkuVal;
+                        if (!parentSkuVal && skuRefVal) parentSkuVal = skuRefVal;
+
+                        const sku = skuRefVal || parentSkuVal;
+                        if (!sku || ['sku', 'parent sku', 'kode sku', 'sku induk', 'sku ref. no.(opsional)', 'sku ref. no.(optional)', 'parent sku. ref. no(opsional)', 'parent sku. ref. no.(optional)'].includes(sku.toLowerCase())) continue;
 
                         const rawPriceCell = r[priceColIdx] !== undefined && r[priceColIdx] !== '' ? r[priceColIdx] : r[7];
                         const hrgDiskon = parseExcelPriceValue(rawPriceCell);

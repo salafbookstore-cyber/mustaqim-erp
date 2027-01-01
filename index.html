@@ -15512,7 +15512,12 @@
         window.purgeArchivedYearData = purgeArchivedYearData;
 
         async function syncSupabaseAutoMerge(silent = false) {
-            const cfg = getSupabaseConfig();
+            const inputUrl = String(document.getElementById('sb-url-input')?.value || '').trim();
+            const inputKey = String(document.getElementById('sb-key-input')?.value || '').trim();
+            const cfg = (inputUrl && inputKey && !isPlaceholderSupabaseValue(inputUrl) && !isPlaceholderSupabaseValue(inputKey))
+                ? { url: inputUrl, key: inputKey }
+                : getSupabaseConfig();
+
             if (!cfg?.url || !cfg?.key) {
                 if (!silent) showToast('Isi Project URL dan Anon Key Supabase terlebih dahulu.', 'warning');
                 updateSupabaseStatusUI(false, 'Belum Terhubung');
@@ -15539,6 +15544,14 @@
                     if (Array.isArray(rows) && rows.length > 0 && rows[0]?.payload) {
                         remotePayload = rows[0].payload;
                         remoteTime = rows[0].updated_at ? new Date(rows[0].updated_at).getTime() : 0;
+                    }
+                } else {
+                    const getErrText = await getRes.text().catch(() => '');
+                    console.warn('Supabase GET error:', getRes.status, getErrText);
+                    if (!silent && (getRes.status === 401 || getRes.status === 403 || getRes.status === 404)) {
+                        updateSupabaseStatusUI(false, `Error Pull (${getRes.status})`);
+                        showToast(`Gagal Pull Supabase (${getRes.status}): ${getErrText.slice(0, 110) || 'Cek API Key / RLS / Tabel erp_state'}`, 'warning');
+                        return;
                     }
                 }
 
@@ -15650,17 +15663,18 @@
 
                 // 3. PUSH data gabungan kembali ke Supabase (upsert)
                 const mergedPayload = buildErpStatePayload();
+                const bodyJson = JSON.stringify({
+                    id: 'main',
+                    payload: mergedPayload,
+                    updated_at: new Date().toISOString()
+                });
                 const pushRes = await fetch(`${baseUrl}/rest/v1/erp_state?on_conflict=id`, {
                     method: 'POST',
                     headers: {
                         ...headers,
                         'Prefer': 'resolution=merge-duplicates,return=minimal'
                     },
-                    body: JSON.stringify({
-                        id: 'main',
-                        payload: mergedPayload,
-                        updated_at: new Date().toISOString()
-                    })
+                    body: bodyJson
                 });
 
                 if (pushRes.ok) {
@@ -15676,7 +15690,10 @@
             } catch (e) {
                 console.warn('syncSupabaseAutoMerge error:', e);
                 updateSupabaseStatusUI(false, 'Gagal Sinkron');
-                if (!silent) showToast('Gagal terhubung ke Cloud Supabase.', 'error');
+                const detail = e && e.name === 'TypeError'
+                    ? 'Koneksi terblokir/CORS/Jaringan (cek Project URL, internet, atau ad-blocker).'
+                    : (e?.message || 'Gagal terhubung ke Cloud Supabase.');
+                if (!silent) showToast(`Gagal Sinkron: ${detail}`, 'error');
             }
         }
         window.syncSupabaseAutoMerge = syncSupabaseAutoMerge;

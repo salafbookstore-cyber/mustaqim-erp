@@ -3417,6 +3417,7 @@
                                         <th class="px-3 py-3 text-right">HRG AGEN</th>
                                         <th class="px-3 py-3 text-center">DISC DIST</th>
                                         <th class="px-3 py-3 text-right">HRG DIST</th>
+                                        <th class="px-3 py-3 text-center w-12">AKSI</th>
                                     </tr>
                                 </thead>
                                 <tbody id="master-barang-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -5245,6 +5246,16 @@
             if (field === 'harga') {
                 const nextHarga = Math.max(0, parseAngka(rawVal));
                 m.harga = nextHarga;
+            } else if (field === 'berat') {
+                m.berat = Math.max(0, Math.round(Number(String(rawVal || '0').replace(/[^\d.-]/g, '')) || 0));
+            } else if (field === 'sku') {
+                const nextSku = String(rawVal || '').trim().toUpperCase();
+                if (!nextSku) {
+                    showToast('SKU tidak boleh kosong.', 'warning');
+                    renderMasterTable();
+                    return;
+                }
+                m.sku = nextSku;
             } else {
                 const pct = Math.max(0, Math.min(100, Number(String(rawVal || '0').replace(',', '.')) || 0));
                 if (field === 'dis') m.dis = pct;
@@ -5265,13 +5276,28 @@
         }
         window.updateMasterItemPriceDisc = updateMasterItemPriceDisc;
 
+        function deleteMasterItem(itemId) {
+            if (!itemId) return;
+            const target = (masterItems || []).find(item => item && String(item.id) === String(itemId));
+            recordDeletedKey('masterItems', String(itemId));
+            masterItems = (masterItems || []).filter(item => item && String(item.id) !== String(itemId));
+            rebuildMasterIndex();
+            recordAuditLog('HAPUS_MASTER', `${target?.sku || '-'} — ${target?.judul || itemId}`);
+            saveAllToStorage();
+            populateAllDropdowns();
+            renderMasterTable();
+            renderCekStokTable();
+            showToast(`Produk ${target?.sku || target?.judul || ''} berhasil dihapus.`, 'info');
+        }
+        window.deleteMasterItem = deleteMasterItem;
+
         function renderMasterTable() {
             const tbody = document.getElementById('master-barang-tbody');
             const pagEl = document.getElementById('master-barang-pagination');
             if (!tbody) return;
-            const q = String(document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
-            const pnb = String(document.getElementById('master-penerbit-filter')?.value || '').trim();
 
+            const q = String(document.getElementById('master-search-input')?.value || '').toLowerCase().trim();
+            const penerbitFilter = String(document.getElementById('master-penerbit-filter')?.value || '').trim();
             const safeCalcHargaWeb = (harga, disc) => {
                 if (typeof calcHargaWeb === 'function') return calcHargaWeb(harga, disc);
                 const h = Math.max(0, Number(harga) || 0);
@@ -5281,12 +5307,10 @@
 
             const filtered = (Array.isArray(masterItems) ? masterItems : []).filter(m => {
                 if (!m || typeof m !== 'object') return false;
-                if (pnb && String(m.penerbit || '') !== pnb) return false;
-                if (q) {
-                    const hay = `${m.sku || ''} ${m.kode || ''} ${m.penerbit || ''} ${m.judul || ''}`.toLowerCase();
-                    if (!hay.includes(q)) return false;
-                }
-                return true;
+                if (penerbitFilter && String(m.penerbit || '').trim() !== penerbitFilter) return false;
+                if (!q) return true;
+                const hay = `${m.sku || ''} ${m.kode || ''} ${m.penerbit || ''} ${m.judul || ''} ${m.nama || ''}`.toLowerCase();
+                return hay.includes(q);
             });
 
             const totalPages = Math.max(1, Math.ceil(filtered.length / MASTER_TABLE_PAGE_SIZE));
@@ -5325,8 +5349,12 @@
                         </td>
                         <td class="px-3 py-2 text-right font-black text-blue-800 whitespace-nowrap">Rp ${formatRibuan(hppNet)}</td>
                         <td class="px-3 py-2 text-right font-black text-slate-900 whitespace-nowrap">Rp ${formatRibuan(totalAset)}</td>
-                        <td class="px-3 py-2 text-center font-semibold whitespace-nowrap">${formatRibuan(beratGr)}</td>
-                        <td class="px-3 py-2 font-black text-indigo-700 whitespace-nowrap">${skuLabel}</td>
+                        <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
+                            <input type="number" min="0" value="${beratGr}" onchange="updateMasterItemPriceDisc('${idEsc}','berat',this.value)" class="w-16 px-1.5 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
+                        </td>
+                        <td class="px-1.5 py-1.5 whitespace-nowrap">
+                            <input type="text" value="${skuLabel}" onchange="updateMasterItemPriceDisc('${idEsc}','sku',this.value)" class="w-24 px-2 py-1 rounded border border-slate-300 bg-white font-black uppercase text-indigo-700 text-xs outline-none focus:border-blue-600">
+                        </td>
                         <td class="px-1.5 py-1.5 text-center whitespace-nowrap">
                             <input type="number" step="0.5" min="0" max="100" value="${discUmum}" onchange="updateMasterItemPriceDisc('${idEsc}','discUmum',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
                         </td>
@@ -5343,11 +5371,14 @@
                             <input type="number" step="0.5" min="0" max="100" value="${discDistributor}" onchange="updateMasterItemPriceDisc('${idEsc}','discDistributor',this.value)" class="w-14 px-1 py-1 rounded border border-slate-300 bg-white text-center font-bold text-xs outline-none focus:border-blue-600">
                         </td>
                         <td class="px-3 py-2 text-right whitespace-nowrap">Rp ${formatRibuan(safeCalcHargaWeb(hargaAsli, discDistributor))}</td>
+                        <td class="px-3 py-2 text-center">
+                            <button type="button" onclick="deleteMasterItem('${idEsc}')" title="Hapus Produk" class="text-rose-500 hover:text-rose-700 font-black px-1.5 py-0.5 rounded hover:bg-rose-50 transition">✕</button>
+                        </td>
                     </tr>
                 `;
             }).join('');
 
-            tbody.innerHTML = rowsHtml || '<tr><td colspan="18" class="p-6 text-center text-slate-400 font-bold">Belum ada data barang pada Master Tabel Barang.</td></tr>';
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="19" class="p-6 text-center text-slate-400 font-bold">Belum ada data barang pada Master Tabel Barang.</td></tr>';
 
             if (pagEl) {
                 pagEl.innerHTML = `

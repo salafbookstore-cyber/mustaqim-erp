@@ -1138,8 +1138,10 @@
                                         <th class="px-3 py-3 text-center">STOK</th>
                                         <th class="px-3 py-3 text-center">DISPLAY / G1 / G2 / G3</th>
                                         <th class="px-3 py-3 text-right">HARGA ASLI</th>
-                                        <th class="px-3 py-3 text-center">DISC WEB</th>
-                                        <th class="px-3 py-3 text-right">HARGA WEB</th>
+                                        <th class="px-3 py-3 text-center">DISC</th>
+                                        <th class="px-3 py-3 text-right">HARGA NET</th>
+                                        <th class="px-3 py-3 text-center">DISC RES</th>
+                                        <th class="px-3 py-3 text-right">HARGA RES</th>
                                         <th class="px-3 py-3 text-center">BERAT</th>
                                     </tr>
                                 </thead>
@@ -5488,8 +5490,10 @@
                 const stok = Number(m.jum ?? m.stok ?? 0) || 0;
                 const loc = m.lokasi || { display: stok, g1: 0, g2: 0, g3: 0 };
                 const hargaAsli = Number(m.harga ?? m.hargaAsli ?? 0) || 0;
-                const discWeb = Number(m.discUmum ?? m.discWeb ?? 0) || 0;
-                const hargaWeb = safeCalcHargaWeb(hargaAsli, discWeb);
+                const discBeli = Number(m.dis ?? m.discBeli ?? 0) || 0;
+                const hargaNet = Math.round(hargaAsli * (1 - discBeli / 100));
+                const discRes = Number(m.discReseller ?? m.discUmum ?? m.discWeb ?? 0) || 0;
+                const hargaRes = safeCalcHargaWeb(hargaAsli, discRes);
                 const beratGr = Number(m.berat ?? 0) || 0;
                 const rawSku = String(m.sku || m.kode || m.id || '-').trim();
                 const skuEsc = escapeHTML(rawSku);
@@ -5532,13 +5536,14 @@
                             </div>
                         </td>
                         <td class="px-3 py-2 text-right font-bold text-slate-700">Rp ${formatRibuan(hargaAsli)}</td>
-                        <td class="px-3 py-2 text-center font-bold text-slate-600">${discWeb}%</td>
-                        <td class="px-3 py-2 text-right font-black text-emerald-700">Rp ${formatRibuan(hargaWeb)}</td>
+                        <td class="px-3 py-2 text-center font-bold text-slate-600">${discBeli}%</td>
+                        <td class="px-3 py-2 text-right font-black text-blue-800">Rp ${formatRibuan(hargaNet)}</td>
+                        <td class="px-3 py-2 text-center font-bold text-slate-600">${discRes}%</td>
+                        <td class="px-3 py-2 text-right font-black text-emerald-700">Rp ${formatRibuan(hargaRes)}</td>
                         <td class="px-3 py-2 text-center font-semibold text-slate-600">${beratGr ? `${formatRibuan(beratGr)} gr` : '-'}</td>
                     </tr>
                 `;
-            }).join('') || '<tr><td colspan="10" class="p-6 text-center text-slate-400 font-bold">Tidak ada produk yang cocok dengan pencarian.</td></tr>';
-
+            }).join('') || '<tr><td colspan="12" class="p-6 text-center text-slate-400 font-bold">Tidak ada produk yang cocok dengan pencarian.</td></tr>';
             if (pagEl) {
                 pagEl.innerHTML = `
                     <span>Menampilkan ${filtered.length ? startIdx + 1 : 0}–${Math.min(filtered.length, startIdx + CEK_STOK_PAGE_SIZE)} dari ${filtered.length} produk</span>

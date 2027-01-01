@@ -15656,7 +15656,21 @@
                     }
 
                     rebuildMasterIndex();
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                    } catch (storageErr) {
+                        console.warn('localStorage quota exceeded during sync, trimming history:', storageErr);
+                        try {
+                            if (Array.isArray(auditLogList)) auditLogList = auditLogList.slice(0, 10);
+                            if (Array.isArray(internalChatMessages)) internalChatMessages = internalChatMessages.slice(-50);
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                        } catch (retryErr) {
+                            console.warn('localStorage still full, continuing cloud push:', retryErr);
+                            if (!silent) {
+                                showToast('Penyimpanan browser (localStorage) penuh. Disarankan Arsipkan/Bersihkan data lama.', 'warning');
+                            }
+                        }
+                    }
                     populateAllDropdowns();
                     updateBadgesAndHomeKPI();
                 }

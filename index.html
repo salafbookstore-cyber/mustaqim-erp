@@ -4554,7 +4554,8 @@
             gudangMutasiList: [],
             asetTetapList: [],
             penerbitMasters: [],
-            memberMasters: []
+            memberMasters: [],
+            employeeMasters: []
         };
         let lastSyncTime = '';
         let settingsUpdatedAt = 0;
@@ -11694,8 +11695,14 @@
 
         function deleteEmployeeMaster(id) {
             if (!id) return;
-            employeeMasters = (employeeMasters || []).filter(e => e.id !== id);
+            const target = (employeeMasters || []).find(e => e && String(e.id) === String(id));
+            recordDeletedKey('employeeMasters', String(id));
+            if (target?.email) {
+                recordDeletedKey('employeeMasters', 'email:' + String(target.email).trim().toLowerCase());
+            }
+            employeeMasters = (employeeMasters || []).filter(e => e && String(e.id) !== String(id));
             settingsUpdatedAt = Date.now();
+            recordAuditLog('HAPUS_KARYAWAN', `${target?.nama || id}`);
             saveAllToStorage();
             renderEmployeeMasterTable();
             showToast('Data karyawan dihapus.', 'info');
@@ -11729,6 +11736,11 @@
 
         function syncEmployeesFromApprovedAccounts(showFeedback = false) {
             if (!Array.isArray(employeeMasters)) employeeMasters = [];
+            const deletedEmpSet = new Set(
+                Array.isArray(deletedIds?.employeeMasters)
+                    ? deletedIds.employeeMasters.map(x => String(x).toLowerCase())
+                    : []
+            );
             const approved = (userAccounts || []).filter(u =>
                 u && (u.status === 'Approved' || String(u.email || '').trim().toLowerCase() === OWNER_EMAIL.toLowerCase())
             );
@@ -11738,6 +11750,9 @@
                 const email = String(acc.email || '').trim().toLowerCase();
                 const name = String(acc.name || '').trim();
                 if (!email) return;
+                if (deletedEmpSet.has('email:' + email) || (acc.id && deletedEmpSet.has(String(acc.id).toLowerCase()))) {
+                    return;
+                }
 
                 const byEmail = employeeMasters.find(e => String(e.email || '').trim().toLowerCase() === email);
                 if (byEmail) return;
@@ -15590,7 +15605,19 @@
                     if (Array.isArray(remotePayload.asetTetapList)) asetTetapList = mergeById(asetTetapList, remotePayload.asetTetapList, 'asetTetapList');
                     if (Array.isArray(remotePayload.penerbitMasters)) penerbitMasters = mergeById(penerbitMasters, remotePayload.penerbitMasters, 'penerbitMasters');
                     if (Array.isArray(remotePayload.memberMasters)) memberMasters = mergeById(memberMasters, remotePayload.memberMasters, 'memberMasters');
-                    if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters');
+                    if (Array.isArray(remotePayload.employeeMasters)) {
+                        const empDeleted = new Set(
+                            Array.isArray(deletedIds?.employeeMasters)
+                                ? deletedIds.employeeMasters.map(x => String(x).toLowerCase())
+                                : []
+                        );
+                        employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters').filter(e => {
+                            if (!e) return false;
+                            const idMatch = e.id && empDeleted.has(String(e.id).toLowerCase());
+                            const emailMatch = e.email && empDeleted.has('email:' + String(e.email).trim().toLowerCase());
+                            return !idMatch && !emailMatch;
+                        });
+                    }
                     if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts, 'userAccounts');
 
                     if (remotePayload.brandingConfig && typeof remotePayload.brandingConfig === 'object') {

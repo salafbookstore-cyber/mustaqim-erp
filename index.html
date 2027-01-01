@@ -15673,6 +15673,30 @@
                     }
                     populateAllDropdowns();
                     updateBadgesAndHomeKPI();
+                    if (typeof applySidebarPermissions === 'function') applySidebarPermissions();
+                    if (typeof updatePendingAccountsBadge === 'function') updatePendingAccountsBadge();
+                    if (typeof renderAccountsApprovalTable === 'function') renderAccountsApprovalTable();
+                    if (typeof renderEmployeeMasterTable === 'function') renderEmployeeMasterTable();
+                    const activePanel = document.querySelector('.tab-panel.active');
+                    if (activePanel && typeof switchTab === 'function' && activePanel.id !== 'tab-backup-restore') {
+                        const curId = activePanel.id;
+                        if (curId === 'tab-master-barang' && typeof renderMasterTable === 'function') renderMasterTable();
+                        else if (curId === 'tab-cek-stok' && typeof renderCekStokTable === 'function') renderCekStokTable();
+                        else if (curId === 'tab-data-penjualan' && typeof renderDataPenjualanTable === 'function') renderDataPenjualanTable();
+                        else if (curId === 'tab-data-kulakan' && typeof renderDataKulakanTable === 'function') renderDataKulakanTable();
+                        else if (curId === 'tab-data-pencairan' && typeof renderDataPencairanTable === 'function') renderDataPencairanTable();
+                        else if (curId === 'tab-data-retur' && typeof renderDataReturTable === 'function') renderDataReturTable();
+                        else if (curId === 'tab-data-harga' && typeof renderDataHargaTable === 'function') renderDataHargaTable();
+                        else if (curId === 'tab-data-price-matching' && typeof renderDataPriceMatchingTable === 'function') renderDataPriceMatchingTable();
+                        else if (curId === 'tab-data-rugi' && typeof renderDataRugiTable === 'function') renderDataRugiTable();
+                        else if (curId === 'tab-master-toko' && typeof renderStoreList === 'function') renderStoreList();
+                        else if (curId === 'tab-master-admin' && typeof renderAdminRatesTable === 'function') renderAdminRatesTable();
+                        else if (curId === 'tab-master-perusahaan' && typeof renderPenerbitMasterTable === 'function') renderPenerbitMasterTable();
+                        else if (curId === 'tab-master-member' && typeof renderMemberMasterTable === 'function') renderMemberMasterTable();
+                        else if (curId === 'tab-master-rekening' && typeof renderRekeningMasterTable === 'function') renderRekeningMasterTable();
+                    }
+                } else if (!silent) {
+                    showToast('Belum ada data di Cloud Supabase (erp_state/main kosong). Klik Simpan & Push ke Cloud dari komputer utama.', 'info');
                 }
 
                 // 3. PUSH data gabungan kembali ke Supabase (upsert)

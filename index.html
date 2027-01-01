@@ -2223,10 +2223,32 @@
                         </div>
                     </div>
                     <div class="p-4 sm:p-6 space-y-4 text-xs">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-teal-50/70 p-4 rounded-2xl border border-teal-200">
-                            <select id="pm-filter-toko" class="store-dropdown px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
-                            <input type="date" id="pm-filter-start" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
-                            <input type="date" id="pm-filter-end" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-teal-50/70 p-4 rounded-2xl border border-teal-200">
+                            <div>
+                                <label for="pm-filter-start" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tanggal Mulai</label>
+                                <input type="date" id="pm-filter-start" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label for="pm-filter-end" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tanggal Berakhir</label>
+                                <input type="date" id="pm-filter-end" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label for="pm-filter-toko" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Toko</label>
+                                <select id="pm-filter-toko" onchange="syncPriceMatchingChannelDropdownByStore()" class="store-dropdown w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold"></select>
+                            </div>
+                            <div>
+                                <label for="pm-filter-mp" class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Marketplace</label>
+                                <select id="pm-filter-mp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                    <option value="">Semua Marketplace</option>
+                                    <option value="Website">Website</option>
+                                    <option value="WA / Offline">WA / Offline</option>
+                                    <option value="Shopee">Shopee</option>
+                                    <option value="Lazada">Lazada</option>
+                                    <option value="Tiktok">Tiktok</option>
+                                    <option value="Tiktok Tokped">Tiktok Tokped</option>
+                                    <option value="Blibli">Blibli</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="overflow-x-auto border border-slate-300 rounded-2xl">
                             <table class="w-full text-xs text-left border-collapse">
@@ -5598,8 +5620,10 @@
         function resetPriceMatchingForm(minRows = 15) {
             const startEl = document.getElementById('pm-filter-start');
             const endEl = document.getElementById('pm-filter-end');
+            const mpEl = document.getElementById('pm-filter-mp');
             if (startEl) startEl.value = '';
             if (endEl) endEl.value = '';
+            if (mpEl) mpEl.value = '';
             initPriceMatchingRows(minRows);
             if (typeof showToast === 'function') {
                 showToast('Form Price Matching direset.', 'info');
@@ -5704,6 +5728,7 @@
 
         function autoFillPriceMatchingInvoices() {
             const toko = document.getElementById('pm-filter-toko')?.value || '';
+            const mp = document.getElementById('pm-filter-mp')?.value || '';
             const start = document.getElementById('pm-filter-start')?.value || '';
             const end = document.getElementById('pm-filter-end')?.value || '';
 
@@ -5712,6 +5737,7 @@
             penjualanList.forEach(p => {
                 if (!p.invoice) return;
                 if (toko && p.toko !== toko) return;
+                if (mp && p.marketplace !== mp) return;
                 if (start && p.tanggal < start) return;
                 if (end && p.tanggal > end) return;
                 invoiceSet.add(p.invoice.trim());
@@ -5720,6 +5746,7 @@
             pencairanList.forEach(c => {
                 if (!c.invoice || c.invoice === '-') return;
                 if (toko && c.toko !== toko) return;
+                if (mp && c.marketplace !== mp) return;
                 if (start && c.tanggal < start) return;
                 if (end && c.tanggal > end) return;
                 invoiceSet.add(c.invoice.trim());
@@ -5727,7 +5754,7 @@
 
             const invoices = Array.from(invoiceSet);
             if (invoices.length === 0) {
-                showToast('Tidak ada nomor invoice pada toko & rentang tanggal tersebut.', 'warning');
+                showToast('Tidak ada nomor invoice pada toko, marketplace & rentang tanggal tersebut.', 'warning');
                 return;
             }
 
@@ -8425,13 +8452,13 @@
                     const jenis = document.getElementById('cair-master-jenis')?.value || 'Pencairan Dana';
                     const mp = document.getElementById('cair-master-marketplace')?.value || 'Shopee';
 
-                    const countColLNonEmpty = (rList, fList) => {
+                    const countColKNonEmpty = (rList, fList) => {
                         let cnt = 0;
                         const limit = Math.min(rList.length, 2500);
                         for (let i = 0; i < limit; i++) {
                             const r = Array.isArray(rList[i]) ? rList[i] : [];
                             const rf = Array.isArray(fList?.[i]) ? fList[i] : [];
-                            const v = String(r[11] ?? rf[11] ?? '').trim();
+                            const v = String(r[10] ?? rf[10] ?? '').trim();
                             if (v !== '') cnt++;
                         }
                         return cnt;
@@ -8472,23 +8499,24 @@
                     const hasLazadaColumns = !isBlibli && !isTiktok && rows.slice(0, 40).some(r => {
                         if (!Array.isArray(r)) return false;
                         const colE = String(r[4] ?? '').trim().toLowerCase();
-                        const colL = String(r[11] ?? '').trim().toLowerCase();
-                        return colL.includes('id pesanan') || colE.includes('jumlah (termasuk pajak)');
+                        const colK = String(r[10] ?? '').trim().toLowerCase();
+                        return colK.includes('nomor pesanan') || colK.includes('id pesanan') || colE.includes('jumlah (termasuk pajak)');
                     });
                     const isLazada = !isBlibli && !isTiktok && (
                         String(mp).toLowerCase().includes('lazada')
                         || String(activeSheetName).toLowerCase() === 'overview'
                         || hasLazadaColumns
+                        || headerText.includes('nomor pesanan')
                         || headerText.includes('id pesanan')
                         || headerText.includes('jumlah (termasuk pajak)')
                     );
 
-                    // Jika sheet aktif tidak memiliki data pada kolom L, cari sheet lain yang memiliki kolom L
-                    if (isLazada && wb.SheetNames.length > 1 && countColLNonEmpty(rows, rowsFmt) === 0) {
+                    // Jika sheet aktif tidak memiliki data pada kolom K, cari sheet lain yang memiliki kolom K
+                    if (isLazada && wb.SheetNames.length > 1 && countColKNonEmpty(rows, rowsFmt) === 0) {
                         for (let sIdx = 0; sIdx < wb.SheetNames.length; sIdx++) {
                             const sName = wb.SheetNames[sIdx];
                             const cand = readSheetRows(sName);
-                            if (countColLNonEmpty(cand.rawRows, cand.fmtRows) > 0) {
+                            if (countColKNonEmpty(cand.rawRows, cand.fmtRows) > 0) {
                                 activeSheetName = sName;
                                 rows = cand.rawRows;
                                 rowsFmt = cand.fmtRows;
@@ -8498,7 +8526,7 @@
                     }
 
                     // Deteksi indeks kolom dinamis sebagai fallback jika kolom bergeser
-                    let lazadaIdCol = 11; // Kolom L
+                    let lazadaIdCol = 10; // Kolom K (Nomor Pesanan)
                     let lazadaAmtCol = 4;  // Kolom E
                     if (isLazada) {
                         for (let h = 0; h < Math.min(rows.length, 40); h++) {
@@ -8506,7 +8534,7 @@
                             const hrf = Array.isArray(rowsFmt[h]) ? rowsFmt[h] : [];
                             const idIdx = hr.findIndex((c, cIdx) => {
                                 const s = String(c || hrf[cIdx] || '').trim().toLowerCase();
-                                return s === 'id pesanan' || s.includes('id pesanan') || s === 'order id' || s === 'order number' || s.includes('no. pesanan');
+                                return s === 'nomor pesanan' || s.includes('nomor pesanan') || s === 'id pesanan' || s.includes('id pesanan') || s === 'order id' || s === 'order number' || s.includes('no. pesanan');
                             });
                             const amtIdx = hr.findIndex((c, cIdx) => {
                                 const s = String(c || hrf[cIdx] || '').trim().toLowerCase();
@@ -8620,11 +8648,11 @@
                             continue;
                         }
 
-                        const rawL = (r[11] !== '' && r[11] !== null && r[11] !== undefined) ? r[11] : rf[11];
-                        const rawLFallback = (r[lazadaIdCol] !== '' && r[lazadaIdCol] !== null && r[lazadaIdCol] !== undefined) ? r[lazadaIdCol] : rf[lazadaIdCol];
-                        const chosenL = (rawL !== '' && rawL !== null && rawL !== undefined) ? rawL : rawLFallback;
+                        const rawK = (r[10] !== '' && r[10] !== null && r[10] !== undefined) ? r[10] : rf[10];
+                        const rawKFallback = (r[lazadaIdCol] !== '' && r[lazadaIdCol] !== null && r[lazadaIdCol] !== undefined) ? r[lazadaIdCol] : rf[lazadaIdCol];
+                        const chosenK = (rawK !== '' && rawK !== null && rawK !== undefined) ? rawK : rawKFallback;
                         const noPesanan = isLazada
-                            ? normalizeOrderId(chosenL, rf[11] ?? rf[lazadaIdCol]) // Kolom L (ID PESANAN)
+                            ? normalizeOrderId(chosenK, rf[10] ?? rf[lazadaIdCol]) // Kolom K (Nomor Pesanan)
                             : normalizeOrderId(r[3], rf[3]);   // Kolom D (No. Pesanan - Shopee)
 
                         const rawE = (r[4] !== '' && r[4] !== null && r[4] !== undefined) ? r[4] : rf[4];
@@ -10215,6 +10243,9 @@
             if (document.getElementById('cair-master-toko')?.value === storeName && typeof syncPencairanChannelDropdownByStore === 'function') {
                 syncPencairanChannelDropdownByStore();
             }
+            if (document.getElementById('pm-filter-toko')?.value === storeName && typeof syncPriceMatchingChannelDropdownByStore === 'function') {
+                syncPriceMatchingChannelDropdownByStore();
+            }
             showToast(
                 `${storeName} di ${channel}: ${storeChannels[storeName][channel] ? 'Aktif (✔)' : 'Nonaktif (✘)'}`,
                 'info'
@@ -10265,6 +10296,26 @@
             }
         }
         window.syncPencairanChannelDropdownByStore = syncPencairanChannelDropdownByStore;
+
+        function syncPriceMatchingChannelDropdownByStore() {
+            const tokoSel = document.getElementById('pm-filter-toko');
+            const mpSel = document.getElementById('pm-filter-mp');
+            if (!tokoSel || !mpSel) return;
+            ensureDefaultAdminRates();
+            const tokoName = String(tokoSel.value || stores[0] || '').trim();
+            const prevVal = String(mpSel.value || '').trim();
+            const channelMap = (storeChannels && storeChannels[tokoName]) ? storeChannels[tokoName] : {};
+            const activeChannels = MARKETPLACES.filter(ch => channelMap[ch] !== false);
+            mpSel.innerHTML = activeChannels.length
+                ? activeChannels.map(ch => `<option value="${escapeHTML(ch)}">${escapeHTML(ch)}</option>`).join('')
+                : '<option value="">Tidak ada channel aktif</option>';
+            if (prevVal && activeChannels.includes(prevVal)) {
+                mpSel.value = prevVal;
+            } else {
+                mpSel.value = activeChannels[0] || '';
+            }
+        }
+        window.syncPriceMatchingChannelDropdownByStore = syncPriceMatchingChannelDropdownByStore;
 
         function renderStoreList() {
             const container = document.getElementById('store-list-container');
@@ -16340,6 +16391,9 @@
             }
             if (typeof syncPencairanChannelDropdownByStore === 'function') {
                 syncPencairanChannelDropdownByStore();
+            }
+            if (typeof syncPriceMatchingChannelDropdownByStore === 'function') {
+                syncPriceMatchingChannelDropdownByStore();
             }
         }
         window.populateAllDropdowns = populateAllDropdowns;

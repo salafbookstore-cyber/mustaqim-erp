@@ -4812,9 +4812,27 @@
                 const qty = Number(p.qty) || 0;
                 const harga = Number(p.harga) || 0;
                 const total = Number(p.total) || (qty * harga);
-                const master = typeof findMasterItemByQuery === 'function' ? findMasterItemByQuery(p.sku || p.judul) : null;
-                const hargaAsli = master ? (Number(master.harga) || 0) : 0;
-                const discPct = master ? (Number(master.dis) || 0) : 0;
+                const rawSku = String(p.sku || '').trim();
+                const rawJudul = String(p.judul || '').trim();
+                let master = typeof findMasterItemByQuery === 'function' ? findMasterItemByQuery(rawSku || rawJudul) : null;
+                if (!master && Array.isArray(masterItems) && (rawSku || rawJudul)) {
+                    const norm = (s) => String(s || '').trim().toLowerCase().replace(/[\s\-_./]+/g, '');
+                    const nSku = norm(rawSku);
+                    const nJudul = norm(rawJudul);
+                    master = masterItems.find(m => {
+                        if (!m) return false;
+                        const mSku = norm(m.sku || m.kode || '');
+                        const mJudul = norm(m.judul || m.nama || '');
+                        return (nSku && (mSku === nSku || mJudul === nSku)) || (nJudul && (mSku === nJudul || mJudul === nJudul));
+                    }) || null;
+                }
+                const masterJudul = String(master?.judul || master?.nama || '').trim();
+                const isSkuLikeJudul = !rawJudul || rawJudul === '-' || rawJudul.toLowerCase() === rawSku.toLowerCase();
+                const judulTampil = masterJudul && (isSkuLikeJudul || rawJudul.toLowerCase() === (master?.sku || '').toLowerCase())
+                    ? masterJudul
+                    : (rawJudul || masterJudul || rawSku || '-');
+                const hargaAsli = master ? (Number(master.harga ?? master.hargaAsli) || 0) : 0;
+                const discPct = master ? (Number(master.dis ?? master.discBeli) || 0) : 0;
                 const hargaNet = master
                     ? Math.round(hargaAsli * (1 - discPct / 100))
                     : (qty > 0 && Number(p.hppTotal) > 0 ? Math.round(Number(p.hppTotal) / qty) : 0);
@@ -4828,8 +4846,8 @@
                         <td class="px-3 py-2 font-black text-blue-800 whitespace-nowrap">${escapeHTML(p.invoice || '-')}</td>
                         <td class="px-3 py-2 font-bold text-slate-700">${escapeHTML(p.toko || '-')}</td>
                         <td class="px-3 py-2">${getMarketplaceBadgeHTML(p.marketplace || 'Website')}</td>
-                        <td class="px-3 py-2 font-black text-indigo-700 whitespace-nowrap">${escapeHTML(p.sku || '-')}</td>
-                        <td class="px-3 py-2 font-semibold text-slate-900">${escapeHTML(p.judul || '-')}</td>
+                        <td class="px-3 py-2 font-black text-indigo-700 whitespace-nowrap">${escapeHTML(rawSku || '-')}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-900">${escapeHTML(judulTampil)}</td>
                         <td class="px-3 py-2 text-center font-black">${formatRibuan(qty)}</td>
                         <td class="px-3 py-2 text-right font-bold text-slate-600 whitespace-nowrap">Rp ${formatRibuan(hargaAsli)}</td>
                         <td class="px-3 py-2 text-center font-bold text-slate-600 whitespace-nowrap">${discPct}%</td>
@@ -4853,7 +4871,7 @@
             const item = (pencairanList || []).find(x => x && String(x.id) === String(id));
             if (!item) return;
             if (field === 'total') {
-                item.total = Math.max(0, parseAngka(rawVal));
+                item.total = parseAngka(rawVal);
                 item.potongan = 0;
             } else if (field === 'invoice') {
                 item.invoice = String(rawVal || '').trim().toUpperCase() || '-';
@@ -4908,7 +4926,7 @@
                 if (!c || typeof c !== 'object') return false;
                 const inv = String(c.invoice || '').trim();
                 const total = Number(c.total) || 0;
-                return (inv && inv !== '-') || total > 0;
+                return (inv && inv !== '-') || total !== 0;
             });
 
             const badge = document.getElementById('badge-pencairan');
@@ -4970,7 +4988,7 @@
                             <input type="text" value="${escapeHTML(c.invoice || '')}" onchange="updatePencairanRowField('${idEsc}','invoice',this.value)" placeholder="123456..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold uppercase text-xs text-blue-800 outline-none focus:border-emerald-600">
                         </td>
                         <td class="px-2 py-1.5">
-                            <input type="text" value="${formatRibuan(total)}" oninput="formatNumericInput(this)" onchange="updatePencairanRowField('${idEsc}','total',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-black text-emerald-700 text-xs outline-none focus:border-emerald-600">
+                            <input type="text" value="${formatRibuan(total)}" oninput="formatNumericInput(this)" onchange="updatePencairanRowField('${idEsc}','total',this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-black ${total < 0 ? 'text-rose-600' : 'text-emerald-700'} text-xs outline-none focus:border-emerald-600">
                         </td>
                         <td class="px-2 py-2 text-center">
                             <button type="button" onclick="recordDeletedKey('pencairanList', '${idEsc}'); pencairanList = pencairanList.filter(x => String(x?.id || '') !== '${idEsc}'); saveAllToStorage(); renderDataPencairanTable();" class="text-rose-500 hover:text-rose-700 font-black">✕</button>
@@ -5663,15 +5681,9 @@
             const matchedCair = (pencairanList || []).filter(c => String(c?.invoice || '').trim().toUpperCase() === inv);
             const matchedPenj = (penjualanList || []).filter(p => String(p?.invoice || '').trim().toUpperCase() === inv);
 
-            const totalCair = matchedCair.reduce((sum, c) => {
-                const jenis = String(c?.jenis || '').toLowerCase();
-                const amt = Number(c?.total) || 0;
-                const pot = Number(c?.potongan) || 0;
-                if (jenis.includes('iklan') || jenis.includes('biaya')) {
-                    return sum - Math.abs(amt || pot);
-                }
-                return sum + (amt - pot);
-            }, 0);
+            // Logika SUMIF persis seperti rumus Excel:
+            // =IF(D5="";"";SUMIF('Data Pencairan Dana'!$D$3:$D$149404;D5;'Data Pencairan Dana'!$E$3:$E$149404))
+            const totalCair = matchedCair.reduce((sum, c) => sum + (Number(c?.total) || 0), 0);
 
             const totalModal = matchedPenj.reduce((sum, p) => {
                 if (typeof p?.hppTotal === 'number' && Number.isFinite(p.hppTotal)) {
@@ -5756,9 +5768,29 @@
                 invoiceSet.add(c.invoice.trim());
             });
 
-            const invoices = Array.from(invoiceSet);
+            const invoices = Array.from(invoiceSet).filter(invRaw => {
+                const inv = String(invRaw || '').trim().toUpperCase();
+                if (!inv) return false;
+                const matchedCair = (pencairanList || []).filter(c => String(c?.invoice || '').trim().toUpperCase() === inv);
+                const matchedPenj = (penjualanList || []).filter(p => String(p?.invoice || '').trim().toUpperCase() === inv);
+                const totalCair = matchedCair.reduce((sum, c) => sum + (Number(c?.total) || 0), 0);
+                const totalModal = matchedPenj.reduce((sum, p) => {
+                    if (typeof p?.hppTotal === 'number' && Number.isFinite(p.hppTotal)) {
+                        return sum + p.hppTotal;
+                    }
+                    const qty = Number(p?.qty) || 0;
+                    const master = findMasterItemByQuery(p?.sku || p?.judul);
+                    const hppUnit = master
+                        ? Math.round((Number(master.harga) || 0) * (1 - (Number(master.dis) || 0) / 100))
+                        : (Number(p?.harga) || 0);
+                    return sum + (qty * hppUnit);
+                }, 0);
+                // Hanya tampilkan jika Total Cair dan Total Modal sama-sama bukan 0
+                return totalCair !== 0 && totalModal !== 0;
+            });
+
             if (invoices.length === 0) {
-                showToast('Tidak ada nomor invoice pada toko, marketplace & rentang tanggal tersebut.', 'warning');
+                showToast('Tidak ada invoice dengan Total Cair & Total Modal lebih dari 0 pada filter tersebut.', 'warning');
                 return;
             }
 
@@ -5772,7 +5804,7 @@
                 }
             });
 
-            showToast(`${invoices.length} invoice berhasil ditarik otomatis!`, 'success');
+            showToast(`${invoices.length} invoice valid (Cair & Modal ≠ 0) berhasil ditarik otomatis!`, 'success');
         }
 
         function escapeHTML(str) {
@@ -5865,22 +5897,23 @@
         function formatNumericInput(el) {
             if (!el) return;
             const oldVal = String(el.value || '');
+            const isNegative = oldVal.trim().startsWith('-');
             const selStart = typeof el.selectionStart === 'number' ? el.selectionStart : oldVal.length;
             const digitsBeforeCursor = oldVal.slice(0, selStart).replace(/[^\d]/g, '').length;
 
             // Hapus nol di depan jika user mengetik angka baru (misal "10750" -> tidak jadi "107500")
             const rawDigits = oldVal.replace(/[^\d]/g, '');
             if (!rawDigits) {
-                el.value = '';
+                el.value = isNegative ? '-' : '';
                 return;
             }
             const normalized = rawDigits.replace(/^0+(?=\d)/, '');
-            const formatted = formatRibuan(Number(normalized) || 0);
+            const formatted = (isNegative ? '-' : '') + formatRibuan(Number(normalized) || 0);
             el.value = formatted;
 
             // Kembalikan posisi kursor sesuai jumlah digit di kirinya
             if (typeof el.setSelectionRange === 'function' && document.activeElement === el) {
-                let newPos = 0;
+                let newPos = isNegative ? 1 : 0;
                 let count = 0;
                 while (newPos < formatted.length && count < digitsBeforeCursor) {
                     if (/\d/.test(formatted[newPos])) count++;
@@ -6727,7 +6760,29 @@
             // 2. Prioritas kedua: lookup O(1) via Map berdasarkan Judul Produk
             if (masterTitleMap.has(q)) return masterTitleMap.get(q);
 
-            // 3. Fallback: pencarian sebagian (partial match) jika minimal 2 karakter
+            // 3. Normalisasi tanda hubung / spasi / garis bawah (contoh: TBS332-1 vs TBS332_1 / TBS3321)
+            const norm = (s) => String(s || '').trim().toLowerCase().replace(/[\s\-_./]+/g, '');
+            const nq = norm(raw);
+            if (nq && Array.isArray(masterItems)) {
+                const exactNorm = masterItems.find(m => {
+                    if (!m) return false;
+                    return norm(m.sku || m.kode || '') === nq || norm(m.judul || m.nama || '') === nq;
+                });
+                if (exactNorm) return exactNorm;
+
+                // 3b. Cocokkan awalan SKU bila ada suffix varian di Excel (mis. TBS332-1 -> TBS332)
+                const prefixNorm = norm(skuPrefix);
+                if (prefixNorm.length >= 3) {
+                    const prefixMatch = masterItems.find(m => {
+                        if (!m) return false;
+                        const mSku = norm(m.sku || m.kode || '');
+                        return mSku === prefixNorm || (mSku.length >= 3 && prefixNorm.startsWith(mSku));
+                    });
+                    if (prefixMatch) return prefixMatch;
+                }
+            }
+
+            // 4. Fallback: pencarian sebagian (partial match) jika minimal 2 karakter
             if (q.length >= 2 && Array.isArray(masterItems)) {
                 const found = masterItems.find(m => {
                     if (!m) return false;
@@ -7138,9 +7193,13 @@
             tbody.innerHTML = '';
             visibleItems.forEach((item, localIdx) => {
                 const absIdx = startIdx + localIdx;
-                const m = findMasterItemByQuery(item.sku);
-                const hargaAsli = m ? (Number(m.harga) || 0) : 0;
-                const disBeli = m ? (Number(m.dis) || 0) : 0;
+                let m = findMasterItemByQuery(item.sku);
+                if (!m && Array.isArray(masterItems) && item.sku) {
+                    const skuUp = String(item.sku).trim().toUpperCase();
+                    m = masterItems.find(x => String(x?.sku || x?.kode || '').trim().toUpperCase() === skuUp) || null;
+                }
+                const hargaAsli = m ? (Number(m.harga ?? m.hargaAsli ?? m.harga_asli) || 0) : 0;
+                const disBeli = m ? (Number(m.dis ?? m.discBeli ?? m.disc_beli) || 0) : 0;
                 const hppUnit = m ? Math.round(hargaAsli * (1 - disBeli / 100)) : 0;
                 const subtotal = item.qty * item.hargaJual;
                 const feeBreakdown = (subtotal > 0 && typeof calcUpdateMassalFeeBreakdown === 'function')
@@ -7150,17 +7209,15 @@
                     ? (subtotal - (item.qty * hppUnit) - (Number(feeBreakdown.totalFee) || 0))
                     : 0;
                 const lok = item.lokasi || 'display';
-
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-blue-50/40';
-                tr.dataset.importIdx = String(absIdx);
+                const mPenerbit = String(m?.penerbit || m?.perusahaan || '').trim() || '-';
+                const mJudul = String(m?.judul || m?.nama || '').trim() || '-';
                 tr.dataset.hppUnit = String(hppUnit);
                 tr.dataset.discBeli = String(disBeli);
                 tr.innerHTML = `
                     <td class="px-3 py-2 text-center font-bold text-slate-400 row-no">${absIdx + 1}</td>
                     <td class="px-2 py-1.5"><input type="text" value="${escapeHTML(m?.sku || item.sku)}" oninput="fillPenjualanRowFromMaster(this, false)" onchange="fillPenjualanRowFromMaster(this, true)" placeholder="SKU / Kode" class="penj-sku w-full px-2 py-1 rounded border border-slate-300 font-bold uppercase text-xs"></td>
-                    <td class="px-2.5 py-2 font-bold text-slate-700 penj-penerbit">${escapeHTML(m?.penerbit || '-')}</td>
-                    <td class="px-2.5 py-2 font-semibold text-slate-900 penj-judul">${escapeHTML(m?.judul || '-')}</td>
+                    <td class="px-2.5 py-2 font-bold text-slate-700 penj-penerbit">${escapeHTML(mPenerbit)}</td>
+                    <td class="px-2.5 py-2 font-semibold text-slate-900 penj-judul">${escapeHTML(mJudul)}</td>
                     <td class="px-2 py-1.5"><input type="text" value="${escapeHTML(item.noPesanan)}" data-manual="1" placeholder="No. Pesanan" class="penj-inv w-full px-2 py-1 rounded border border-slate-300 font-bold uppercase text-xs"></td>
                     <td class="px-2 py-1.5 text-center">
                         <select class="penj-status w-full px-1.5 py-1 rounded border border-slate-300 bg-white text-xs font-bold">
@@ -8204,7 +8261,7 @@
                 allRows[idx].marketplace = mpSel?.value || defaultMp;
                 allRows[idx].manualMp = mpSel?.dataset?.manual === '1';
                 allRows[idx].invoice = String(tr.querySelector('.cair-inv')?.value || '').trim().toUpperCase();
-                allRows[idx].total = Math.max(0, parseAngka(tr.querySelector('.cair-total')?.value));
+                allRows[idx].total = parseAngka(tr.querySelector('.cair-total')?.value);
                 allRows[idx].potongan = 0;
             });
         }
@@ -8366,19 +8423,31 @@
                 if (typeof rawVal === 'number') {
                     return Number.isFinite(rawVal) ? Math.round(rawVal) : 0;
                 }
-                const str = String(rawVal || '').trim();
+                let str = String(rawVal || '').trim().replace(/[−–—]/g, '-');
                 if (!str) return 0;
-                if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
-                    return Math.round(Number(str.replace(/\./g, '').replace(',', '.')) || 0);
+                // Dukung format akuntansi Excel dalam tanda kurung, mis. (2.275) -> -2275
+                let neg = false;
+                if (str.startsWith('(') && str.endsWith(')')) {
+                    neg = true;
+                    str = str.slice(1, -1).trim();
+                } else if (str.startsWith('-')) {
+                    neg = true;
+                    str = str.slice(1).trim();
                 }
-                if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
-                    return Math.round(Number(str.replace(/,/g, '')) || 0);
+                let val = 0;
+                if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+                    val = Math.round(Number(str.replace(/\./g, '').replace(',', '.')) || 0);
+                } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+                    val = Math.round(Number(str.replace(/,/g, '')) || 0);
+                } else {
+                    const cleaned = str.replace(/[^\d.,]/g, '');
+                    if (/^\d+\.\d{1,2}$/.test(cleaned)) {
+                        val = Math.round(Number(cleaned) || 0);
+                    } else {
+                        val = parseAngka(cleaned);
+                    }
                 }
-                const cleaned = str.replace(/[^\d.,-]/g, '');
-                if (/^-?\d+\.\d{1,2}$/.test(cleaned)) {
-                    return Math.round(Number(cleaned) || 0);
-                }
-                return parseAngka(cleaned);
+                return neg ? -Math.abs(val) : val;
             };
 
             const reader = new FileReader();
@@ -8679,9 +8748,9 @@
                             || lowAmt === 'jumlah'
                             || lowAmt.includes('jumlah (termasuk pajak)')
                         ) continue;
-
-                        const total = Math.max(0, Math.abs(parseAmountCell(jumlahRaw)));
-                        if (isLazada && !noPesanan && total <= 0) continue;
+                        const rawTotal = parseAmountCell(jumlahRaw);
+                        const total = isLazada ? rawTotal : Math.max(0, Math.abs(rawTotal));
+                        if (isLazada && !noPesanan && total === 0) continue;
                         if (!isLazada && !noPesanan) continue;
 
                         parsed.push({
@@ -8770,14 +8839,35 @@
             syncCurrentCairInputPageToMemory();
             const allRows = Array.isArray(window._cairInputAllRows) ? window._cairInputAllRows : [];
 
+            const existingInvoices = new Set(
+                (pencairanList || [])
+                    .map(c => {
+                        const inv = String(c?.invoice || '').trim().toUpperCase();
+                        if (!inv || inv === '-') return '';
+                        const kToko = String(c?.toko || '').trim().toLowerCase();
+                        const kMp = String(c?.marketplace || '').trim().toLowerCase();
+                        return `${kToko}|${kMp}|${inv}`;
+                    })
+                    .filter(Boolean)
+            );
+            let skippedDup = 0;
+
             allRows.forEach((row, idx) => {
                 const tanggal = row.tanggal || todayISO();
                 const toko = row.toko || defaultToko;
                 const jenis = row.jenis || defaultJenis;
                 const marketplace = row.marketplace || defaultMp;
                 const invoice = String(row.invoice || '').trim().toUpperCase();
-                const total = Math.max(0, Number(row.total) || 0);
-                if (!invoice && total <= 0) return;
+                const total = Number(row.total) || 0;
+                if (!invoice && total === 0) return;
+
+                if (invoice && invoice !== '-') {
+                    const dupKey = `${String(toko).trim().toLowerCase()}|${String(marketplace).trim().toLowerCase()}|${invoice}`;
+                    if (existingInvoices.has(dupKey)) {
+                        skippedDup++;
+                        return;
+                    }
+                }
 
                 pencairanList.unshift({
                     id: 'cair-' + now + '-' + idx,
@@ -8793,7 +8883,12 @@
             });
 
             if (saved === 0) {
-                showToast('Isi minimal 1 No. Pesanan atau Jumlah (> 0).', 'warning');
+                showToast(
+                    skippedDup > 0
+                        ? `Semua data (${formatRibuan(skippedDup)} baris) dilewati karena nomor invoice sudah ada sebelumnya.`
+                        : 'Isi minimal 1 No. Pesanan atau Jumlah (> 0).',
+                    'warning'
+                );
                 return;
             }
 
@@ -8801,7 +8896,12 @@
             populateAllDropdowns();
             resetPencairanForm();
             renderDataPencairanTable();
-            showToast(`${formatRibuan(saved)} transaksi MP berhasil disimpan!`, 'success');
+            showToast(
+                skippedDup > 0
+                    ? `${formatRibuan(saved)} transaksi MP tersimpan (${formatRibuan(skippedDup)} baris invoice duplikat dilewati).`
+                    : `${formatRibuan(saved)} transaksi MP berhasil disimpan!`,
+                'success'
+            );
         }
 
         function addReturRow(prefill = null) {
@@ -15868,6 +15968,19 @@
             const defaultInv = String(document.getElementById('penj-invoice')?.value || '').trim().toUpperCase();
             const now = Date.now();
             let saved = 0;
+            let skippedDup = 0;
+
+            const existingInvoices = new Set(
+                (penjualanList || [])
+                    .map(p => {
+                        const inv = String(p?.invoice || '').trim().toUpperCase();
+                        if (!inv || inv === '-') return '';
+                        const kToko = String(p?.toko || '').trim().toLowerCase();
+                        const kMp = String(p?.marketplace || '').trim().toLowerCase();
+                        return `${kToko}|${kMp}|${inv}`;
+                    })
+                    .filter(Boolean)
+            );
 
             const allImportRows = Array.isArray(window._importPenjualanAllRows) ? window._importPenjualanAllRows : [];
             if (allImportRows.length > 0) {
@@ -15881,6 +15994,11 @@
                     const sku = master?.sku || rawSku;
                     const judul = master?.judul || sku;
                     const inv = String(item.noPesanan || '').trim().toUpperCase() || defaultInv || ('INV-' + now.toString().slice(-6));
+                    const dupKey = `${String(toko).trim().toLowerCase()}|${String(marketplace).trim().toLowerCase()}|${inv}`;
+                    if (inv && inv !== '-' && existingInvoices.has(dupKey)) {
+                        skippedDup++;
+                        return;
+                    }
                     const statusPesanan = String(item.status || 'Selesai').trim();
                     const lokasi = item.lokasi || 'display';
                     const harga = Math.max(0, Number(item.hargaJual) || 0);
@@ -15912,6 +16030,11 @@
                     const sku = master?.sku || rawSku;
                     const judul = String(tr.querySelector('.penj-judul')?.textContent || master?.judul || sku).trim();
                     const inv = String(tr.querySelector('.penj-inv')?.value || '').trim().toUpperCase() || defaultInv || ('INV-' + now.toString().slice(-6));
+                    const dupKey = `${String(toko).trim().toLowerCase()}|${String(marketplace).trim().toLowerCase()}|${inv}`;
+                    if (inv && inv !== '-' && existingInvoices.has(dupKey)) {
+                        skippedDup++;
+                        return;
+                    }
                     const statusPesanan = String(tr.querySelector('.penj-status')?.value || 'Selesai').trim();
                     const lokasi = tr.querySelector('.penj-lokasi')?.value || 'display';
                     const harga = Math.max(0, parseAngka(tr.querySelector('.penj-harga')?.value));
@@ -15932,14 +16055,24 @@
             }
 
             if (saved === 0) {
-                showToast('Isi minimal 1 SKU dan Qty (> 0) sebelum menyimpan penjualan.', 'warning');
+                showToast(
+                    skippedDup > 0
+                        ? `Semua baris (${formatRibuan(skippedDup)}) dilewati karena nomor invoice sudah ada sebelumnya.`
+                        : 'Isi minimal 1 SKU dan Qty (> 0) sebelum menyimpan penjualan.',
+                    'warning'
+                );
                 return;
             }
             saveAllToStorage();
             resetPenjualanForm();
             renderDataPenjualanTable();
             renderCekStokTable();
-            showToast(`${saved} baris penjualan berhasil disimpan!`, 'success');
+            showToast(
+                skippedDup > 0
+                    ? `${formatRibuan(saved)} baris penjualan tersimpan (${formatRibuan(skippedDup)} baris invoice duplikat dilewati).`
+                    : `${formatRibuan(saved)} baris penjualan berhasil disimpan!`,
+                'success'
+            );
         }
         window.savePenjualanBatch = savePenjualanBatch;
 

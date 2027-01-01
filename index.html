@@ -1849,6 +1849,10 @@
                                         <th class="px-3 py-3 whitespace-nowrap">SKU</th>
                                         <th class="px-3 py-3 min-w-[200px]">NAMA PRODUK</th>
                                         <th class="px-3 py-3 text-center">QTY</th>
+                                        <th class="px-3 py-3 text-right whitespace-nowrap">HARGA ASLI</th>
+                                        <th class="px-3 py-3 text-center whitespace-nowrap">DISC %</th>
+                                        <th class="px-3 py-3 text-right whitespace-nowrap">HARGA NET</th>
+                                        <th class="px-3 py-3 text-right whitespace-nowrap">TOTAL NET</th>
                                         <th class="px-3 py-3 text-right">HARGA</th>
                                         <th class="px-3 py-3 text-right">TOTAL</th>
                                         <th class="px-3 py-3 text-right">LABA</th>
@@ -4808,6 +4812,13 @@
                 const qty = Number(p.qty) || 0;
                 const harga = Number(p.harga) || 0;
                 const total = Number(p.total) || (qty * harga);
+                const master = typeof findMasterItemByQuery === 'function' ? findMasterItemByQuery(p.sku || p.judul) : null;
+                const hargaAsli = master ? (Number(master.harga) || 0) : 0;
+                const discPct = master ? (Number(master.dis) || 0) : 0;
+                const hargaNet = master
+                    ? Math.round(hargaAsli * (1 - discPct / 100))
+                    : (qty > 0 && Number(p.hppTotal) > 0 ? Math.round(Number(p.hppTotal) / qty) : 0);
+                const totalNet = hargaNet * qty;
                 const laba = computePenjualanLaba(p);
                 const idEsc = escapeHTML(String(p.id || '')).replace(/'/g, '&#39;');
                 return `
@@ -4820,6 +4831,10 @@
                         <td class="px-3 py-2 font-black text-indigo-700 whitespace-nowrap">${escapeHTML(p.sku || '-')}</td>
                         <td class="px-3 py-2 font-semibold text-slate-900">${escapeHTML(p.judul || '-')}</td>
                         <td class="px-3 py-2 text-center font-black">${formatRibuan(qty)}</td>
+                        <td class="px-3 py-2 text-right font-bold text-slate-600 whitespace-nowrap">Rp ${formatRibuan(hargaAsli)}</td>
+                        <td class="px-3 py-2 text-center font-bold text-slate-600 whitespace-nowrap">${discPct}%</td>
+                        <td class="px-3 py-2 text-right font-bold text-blue-700 whitespace-nowrap">Rp ${formatRibuan(hargaNet)}</td>
+                        <td class="px-3 py-2 text-right font-black text-blue-900 whitespace-nowrap">Rp ${formatRibuan(totalNet)}</td>
                         <td class="px-3 py-2 text-right font-bold whitespace-nowrap">Rp ${formatRibuan(harga)}</td>
                         <td class="px-3 py-2 text-right font-black text-slate-900 whitespace-nowrap">Rp ${formatRibuan(total)}</td>
                         <td class="px-3 py-2 text-right font-black whitespace-nowrap ${laba >= 0 ? 'text-emerald-700' : 'text-rose-600'}">Rp ${formatRibuan(laba)}</td>
@@ -4830,18 +4845,7 @@
                 `;
             }).join('');
 
-            tbody.innerHTML = rowsHtml || '<tr><td colspan="12" class="p-6 text-center text-slate-400 font-bold">Belum ada data penjualan pada filter ini.</td></tr>';
-
-            if (pagEl) {
-                pagEl.innerHTML = `
-                    <span>Menampilkan ${list.length ? startIdx + 1 : 0}–${Math.min(list.length, startIdx + DATA_PENJ_PAGE_SIZE)} dari ${formatRibuan(list.length)} transaksi</span>
-                    <div class="flex items-center gap-2">
-                        <button type="button" ${dataPenjualanPage <= 1 ? 'disabled' : ''} onclick="setDataPenjualanPage(${dataPenjualanPage - 1})" class="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-extrabold">← Prev</button>
-                        <span>Hal ${dataPenjualanPage} / ${totalPages}</span>
-                        <button type="button" ${dataPenjualanPage >= totalPages ? 'disabled' : ''} onclick="setDataPenjualanPage(${dataPenjualanPage + 1})" class="px-3 py-1 rounded-lg border border-slate-300 bg-white disabled:opacity-40 font-extrabold">Next →</button>
-                    </div>
-                `;
-            }
+            tbody.innerHTML = rowsHtml || '<tr><td colspan="16" class="p-6 text-center text-slate-400 font-bold">Belum ada data penjualan pada filter ini.</td></tr>';
         }
         window.renderDataPenjualanTable = renderDataPenjualanTable;
 

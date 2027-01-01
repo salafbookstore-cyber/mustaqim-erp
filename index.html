@@ -2927,9 +2927,24 @@
                             <h2 class="text-base sm:text-lg font-black uppercase tracking-wide">📘 JURNAL UMUM</h2>
                             <p class="text-xs text-blue-200">Catatan debit &amp; kredit otomatis dari penjualan, kulakan, dan buku kas</p>
                         </div>
-                        <button type="button" onclick="renderJurnal()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">🔄 Muat Ulang</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="exportJurnalExcel()" class="px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">📊 Export Excel</button>
+                            <button type="button" onclick="renderJurnal()" class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">🔄 Muat Ulang</button>
+                        </div>
                     </div>
-                    <div class="p-4 sm:p-6 text-xs">
+                    <div class="p-4 sm:p-6 space-y-4 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                            <input type="text" id="jurnal-search" oninput="renderJurnal()" placeholder="Cari ref / akun / keterangan..." class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold outline-none focus:border-blue-600">
+                            <select id="jurnal-sumber" onchange="renderJurnal()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                                <option value="">Semua Sumber</option>
+                                <option value="PENJUALAN">Penjualan</option>
+                                <option value="KULAKAN">Kulakan</option>
+                                <option value="KAS">Buku Kas</option>
+                            </select>
+                            <input type="date" id="jurnal-start" onchange="renderJurnal()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                            <input type="date" id="jurnal-end" onchange="renderJurnal()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold">
+                        </div>
+                        <div id="jurnal-summary-box" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
                         <div id="jurnal-content" class="overflow-x-auto border border-slate-200 rounded-2xl"></div>
                     </div>
                 </div>
@@ -4396,7 +4411,8 @@
 
         // -------------------- DATA & STATE GLOBAL --------------------
         const STORAGE_KEY = 'mustaqim_erp_v3_state';
-        const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
+const MASTER_STORAGE_KEY = 'mustaqim_master_items_v1';
+const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
         const LAST_STORE_KEY = 'mustaqim_last_selected_store_v1';
         const OWNER_EMAIL = 'ekomustaqiim@gmail.com';
         const OWNER_WA_DISPLAY = '081210106191';
@@ -6193,6 +6209,14 @@
             } catch (e) {
                 console.warn('loadAllFromStorage error:', e);
             }
+            if (!Array.isArray(masterItems) || masterItems.length === 0) {
+                try {
+                    const backupMaster = JSON.parse(localStorage.getItem(MASTER_STORAGE_KEY) || '[]');
+                    if (Array.isArray(backupMaster) && backupMaster.length > 0) {
+                        masterItems = backupMaster;
+                    }
+                } catch (e) {}
+            }
             ensureDefaultOwnerAccount();
             ensureDefaultAdminRates();
             rebuildMasterIndex();
@@ -6200,6 +6224,11 @@
         window.loadAllFromStorage = loadAllFromStorage;
 
         function saveAllToStorage() {
+            try {
+                localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(Array.isArray(masterItems) ? masterItems : []));
+            } catch (e) {
+                console.warn('saveMasterBackup error:', e);
+            }
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
             } catch (e) {
@@ -10702,56 +10731,25 @@
             `;
         }
 
-        function populateLaporanKeuanganYears() {
-            const sel = document.getElementById('lap-tahun-select');
-            if (!sel) return;
-            const prev = sel.value;
-            const years = new Set([String(new Date().getFullYear())]);
-            [...penjualanList, ...kasList, ...pencairanList, ...kulakanList].forEach(row => {
-                const y = String(row?.tanggal || '').slice(0, 4);
-                if (/^\d{4}$/.test(y)) years.add(y);
-            });
-            const sorted = Array.from(years).sort((a, b) => b.localeCompare(a));
-            sel.innerHTML = `<option value="">Semua Tahun</option>` + sorted.map(y => `<option value="${y}">${y}</option>`).join('');
-            if (prev && sorted.includes(prev)) sel.value = prev;
-        }
-
-        function resetFilterLaporanKeuangan() {
-            const bEl = document.getElementById('lap-bulan-select');
-            const tEl = document.getElementById('lap-tahun-select');
-            if (bEl) bEl.value = '';
-            if (tEl) tEl.value = '';
-            renderLaporanKeuangan();
-        }
-        window.resetFilterLaporanKeuangan = resetFilterLaporanKeuangan;
-
-        function renderJurnal() {
-            const container = document.getElementById('jurnal-content');
-            if (!container) return;
-
+        function getJurnalEntries() {
             const entries = [];
 
             (penjualanList || []).forEach(p => {
                 const total = Number(p?.total) || 0;
                 const hpp = Number(p?.hppTotal) || 0;
                 if (total <= 0 && hpp <= 0) return;
-                entries.push({
-                    tanggal: p.tanggal || todayISO(),
-                    ref: p.invoice || '-',
-                    akun: `Piutang / Kas (${p.marketplace || 'Penjualan'})`,
-                    ket: `${p.toko || '-'} — ${p.judul || '-'}`,
-                    debit: total,
-                    kredit: 0
-                });
+                const tanggal = p.tanggal || todayISO();
+                const ref = p.invoice || '-';
+                const channel = p.marketplace || 'Penjualan';
+                const ket = `${p.toko || '-'} — ${p.judul || '-'} (${Number(p.qty) || 0} eks)`;
+
+                if (total > 0) {
+                    entries.push({ tanggal, ref, sumber: 'PENJUALAN', akun: `Piutang / Kas (${channel})`, ket, debit: total, kredit: 0 });
+                    entries.push({ tanggal, ref, sumber: 'PENJUALAN', akun: `Pendapatan Penjualan (${channel})`, ket, debit: 0, kredit: total });
+                }
                 if (hpp > 0) {
-                    entries.push({
-                        tanggal: p.tanggal || todayISO(),
-                        ref: p.invoice || '-',
-                        akun: 'HPP / Persediaan Barang',
-                        ket: `Beban pokok ${p.sku || ''}`,
-                        debit: hpp,
-                        kredit: total
-                    });
+                    entries.push({ tanggal, ref, sumber: 'PENJUALAN', akun: 'Beban Pokok Penjualan (HPP)', ket: `HPP ${p.sku || ''} — ${p.judul || '-'}`, debit: hpp, kredit: 0 });
+                    entries.push({ tanggal, ref, sumber: 'PENJUALAN', akun: 'Persediaan Barang Dagang', ket: `Potong stok ${p.sku || ''}`, debit: 0, kredit: hpp });
                 }
             });
 
@@ -10759,19 +10757,16 @@
                 const total = Number(k?.total) || 0;
                 if (total <= 0) return;
                 const isLunas = k.status === 'Lunas';
+                const tanggal = k.tanggal || todayISO();
+                const ref = k.faktur || '-';
+                const ket = `Kulakan ${k.penerbit || '-'} — ${k.judul || '-'}`;
+                entries.push({ tanggal, ref, sumber: 'KULAKAN', akun: 'Persediaan Barang Dagang', ket, debit: total, kredit: 0 });
                 entries.push({
-                    tanggal: k.tanggal || todayISO(),
-                    ref: k.faktur || '-',
-                    akun: 'Persediaan Barang Dagang',
-                    ket: `Kulakan ${k.penerbit || '-'} — ${k.judul || '-'}`,
-                    debit: total,
-                    kredit: 0
-                });
-                entries.push({
-                    tanggal: k.tanggal || todayISO(),
-                    ref: k.faktur || '-',
+                    tanggal,
+                    ref,
+                    sumber: 'KULAKAN',
                     akun: isLunas ? 'Kas / Bank' : 'Utang Usaha',
-                    ket: isLunas ? 'Pembayaran kulakan tunai' : `Jatuh tempo ${k.jatuhTempo || '-'}`,
+                    ket: isLunas ? 'Pembayaran kulakan lunas' : `Jatuh tempo ${k.jatuhTempo || '-'}`,
                     debit: 0,
                     kredit: total
                 });
@@ -10781,20 +10776,56 @@
                 const nom = Number(ks?.nominal) || 0;
                 if (nom <= 0) return;
                 const isMasuk = ks.jenis === 'MASUK';
-                entries.push({
-                    tanggal: ks.tanggal || todayISO(),
-                    ref: ks.id || 'KAS',
-                    akun: ks.bank || 'Kas Kecil',
-                    ket: ks.ket || '-',
-                    debit: isMasuk ? nom : 0,
-                    kredit: isMasuk ? 0 : nom
-                });
+                const tanggal = ks.tanggal || todayISO();
+                const ref = ks.id || 'KAS';
+                const bank = ks.bank || 'Kas Kecil';
+                const ket = ks.ket || '-';
+                entries.push({ tanggal, ref, sumber: 'KAS', akun: isMasuk ? bank : 'Beban Operasional / Biaya', ket, debit: nom, kredit: 0 });
+                entries.push({ tanggal, ref, sumber: 'KAS', akun: isMasuk ? 'Kas / Pendapatan Lain' : bank, ket, debit: 0, kredit: nom });
             });
 
             entries.sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+            return entries;
+        }
+
+        function exportJurnalExcel() {
+            const entries = getJurnalEntries();
+            downloadExcelXLSX(`jurnal-umum-${todayISO()}.xlsx`, 'Jurnal Umum', [
+                ['No', 'Tanggal', 'Ref / Bukti', 'Sumber', 'Akun', 'Keterangan', 'Debit', 'Kredit'],
+                ...entries.map((e, i) => [i + 1, e.tanggal, e.ref, e.sumber, e.akun, e.ket, e.debit || 0, e.kredit || 0])
+            ]);
+        }
+        window.exportJurnalExcel = exportJurnalExcel;
+
+        function renderJurnal() {
+            const container = document.getElementById('jurnal-content');
+            const summaryBox = document.getElementById('jurnal-summary-box');
+            if (!container) return;
+
+            const q = String(document.getElementById('jurnal-search')?.value || '').toLowerCase().trim();
+            const sumber = String(document.getElementById('jurnal-sumber')?.value || '').trim();
+            const start = String(document.getElementById('jurnal-start')?.value || '').trim();
+            const end = String(document.getElementById('jurnal-end')?.value || '').trim();
+
+            const entries = getJurnalEntries().filter(e => {
+                if (sumber && e.sumber !== sumber) return false;
+                if (start && e.tanggal < start) return false;
+                if (end && e.tanggal > end) return false;
+                if (q && !`${e.ref} ${e.akun} ${e.ket} ${e.sumber}`.toLowerCase().includes(q)) return false;
+                return true;
+            });
 
             const totalDebit = entries.reduce((s, e) => s + (Number(e.debit) || 0), 0);
             const totalKredit = entries.reduce((s, e) => s + (Number(e.kredit) || 0), 0);
+            const selisih = totalDebit - totalKredit;
+
+            if (summaryBox) {
+                summaryBox.innerHTML = `
+                    <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-extrabold text-emerald-700 uppercase">Total Debit</div><div class="text-lg font-black text-emerald-800">Rp ${formatRibuan(totalDebit)}</div></div>
+                    <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200"><div class="text-[10px] font-extrabold text-amber-800 uppercase">Total Kredit</div><div class="text-lg font-black text-amber-900">Rp ${formatRibuan(totalKredit)}</div></div>
+                    <div class="p-3.5 rounded-2xl ${selisih === 0 ? 'bg-blue-50 border-blue-200' : 'bg-rose-50 border-rose-200'} border"><div class="text-[10px] font-extrabold uppercase ${selisih === 0 ? 'text-blue-800' : 'text-rose-700'}">Status Balance</div><div class="text-lg font-black ${selisih === 0 ? 'text-blue-950' : 'text-rose-700'}">${selisih === 0 ? 'BALANCE (Rp 0)' : 'SELISIH Rp ' + formatRibuan(selisih)}</div></div>
+                `;
+            }
 
             container.innerHTML = `
                 <table class="w-full text-xs text-left border-collapse">
@@ -10810,15 +10841,15 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white">
-                        ${entries.slice(0, 300).map((e, i) => `
+                        ${entries.slice(0, 400).map((e, i) => `
                             <tr class="hover:bg-blue-50/40">
                                 <td class="px-4 py-2.5 text-slate-400 font-bold">${i + 1}</td>
                                 <td class="px-4 py-2.5 font-bold whitespace-nowrap">${escapeHTML(e.tanggal)}</td>
                                 <td class="px-4 py-2.5 font-black text-blue-800 whitespace-nowrap">${escapeHTML(e.ref)}</td>
-                                <td class="px-4 py-2.5 font-extrabold text-slate-900">${escapeHTML(e.akun)}</td>
+                                <td class="px-4 py-2.5 font-extrabold ${e.kredit > 0 ? 'pl-8 text-slate-700' : 'text-slate-900'}">${escapeHTML(e.akun)}</td>
                                 <td class="px-4 py-2.5 text-slate-600">${escapeHTML(e.ket)}</td>
-                                <td class="px-4 py-2.5 text-right font-black text-emerald-700">${e.debit ? 'Rp ' + formatRibuan(e.debit) : '-'}</td>
-                                <td class="px-4 py-2.5 text-right font-black text-rose-600">${e.kredit ? 'Rp ' + formatRibuan(e.kredit) : '-'}</td>
+                                <td class="px-4 py-2.5 text-right font-black text-emerald-700 whitespace-nowrap">${e.debit ? 'Rp ' + formatRibuan(e.debit) : '-'}</td>
+                                <td class="px-4 py-2.5 text-right font-black text-amber-700 whitespace-nowrap">${e.kredit ? 'Rp ' + formatRibuan(e.kredit) : '-'}</td>
                             </tr>
                         `).join('') || '<tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">Belum ada jurnal umum yang tercatat.</td></tr>'}
                     </tbody>
@@ -10846,6 +10877,21 @@
             return true;
         }
         window.matchLaporanPeriode = matchLaporanPeriode;
+
+        function populateLaporanKeuanganYears() {
+            const sel = document.getElementById('lap-tahun-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const years = new Set([String(new Date().getFullYear())]);
+            [...(penjualanList || []), ...(kasList || []), ...(pencairanList || []), ...(kulakanList || [])].forEach(row => {
+                const y = String(row?.tanggal || '').slice(0, 4);
+                if (/^\d{4}$/.test(y)) years.add(y);
+            });
+            const sorted = Array.from(years).sort((a, b) => b.localeCompare(a));
+            sel.innerHTML = `<option value="">Semua Tahun</option>` + sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+            if (prev && sorted.includes(prev)) sel.value = prev;
+        }
+        window.populateLaporanKeuanganYears = populateLaporanKeuanganYears;
 
         function renderLaporanKeuangan() {
             populateLaporanKeuanganYears();
@@ -15585,12 +15631,15 @@
                     }
 
                     const mergeById = (localArr, remoteArr, collectionKey) => {
-                        const deletedSet = new Set(
-                            Array.isArray(deletedIds?.[collectionKey])
-                                ? deletedIds[collectionKey].map(id => String(id))
-                                : []
-                        );
-                        if (deletedSet.has('__CLEAR_ALL__')) {
+                        const rawDeleted = Array.isArray(deletedIds?.[collectionKey])
+                            ? deletedIds[collectionKey].map(id => String(id))
+                            : [];
+                        const deletedSet = new Set(rawDeleted);
+                        const hasRemoteItems = Array.isArray(remoteArr) && remoteArr.length > 0;
+                        const hasLocalItems = Array.isArray(localArr) && localArr.length > 0;
+
+                        // Jika komputer lain punya data master/transaksi baru, jangan biarkan __CLEAR_ALL__ menghapus hasil pull
+                        if (deletedSet.has('__CLEAR_ALL__') && !(collectionKey === 'masterItems' && hasRemoteItems && !hasLocalItems)) {
                             return Array.isArray(localArr) ? localArr.filter(item => item && item.id && !deletedSet.has(String(item.id))) : [];
                         }
                         const map = new Map();
@@ -15607,7 +15656,15 @@
                         return Array.from(map.values());
                     };
 
-                    if (Array.isArray(remotePayload.masterItems)) masterItems = mergeById(masterItems, remotePayload.masterItems, 'masterItems');
+                    if (Array.isArray(remotePayload.masterItems)) {
+                        const mergedMaster = mergeById(masterItems, remotePayload.masterItems, 'masterItems');
+                        if (mergedMaster.length > 0 || (Array.isArray(masterItems) && masterItems.length === 0)) {
+                            masterItems = mergedMaster;
+                            if (Array.isArray(deletedIds?.masterItems)) {
+                                deletedIds.masterItems = deletedIds.masterItems.filter(x => String(x) !== '__CLEAR_ALL__');
+                            }
+                        }
+                    }
                     if (Array.isArray(remotePayload.penjualanList)) penjualanList = mergeById(penjualanList, remotePayload.penjualanList, 'penjualanList');
                     if (Array.isArray(remotePayload.kulakanList)) kulakanList = mergeById(kulakanList, remotePayload.kulakanList, 'kulakanList');
                     if (Array.isArray(remotePayload.pencairanList)) pencairanList = mergeById(pencairanList, remotePayload.pencairanList, 'pencairanList');
@@ -15623,20 +15680,11 @@
                     if (Array.isArray(remotePayload.asetTetapList)) asetTetapList = mergeById(asetTetapList, remotePayload.asetTetapList, 'asetTetapList');
                     if (Array.isArray(remotePayload.penerbitMasters)) penerbitMasters = mergeById(penerbitMasters, remotePayload.penerbitMasters, 'penerbitMasters');
                     if (Array.isArray(remotePayload.memberMasters)) memberMasters = mergeById(memberMasters, remotePayload.memberMasters, 'memberMasters');
-                    if (Array.isArray(remotePayload.employeeMasters)) {
-                        const empDeleted = new Set(
-                            Array.isArray(deletedIds?.employeeMasters)
-                                ? deletedIds.employeeMasters.map(x => String(x).toLowerCase())
-                                : []
-                        );
-                        employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters').filter(e => {
-                            if (!e) return false;
-                            const idMatch = e.id && empDeleted.has(String(e.id).toLowerCase());
-                            const emailMatch = e.email && empDeleted.has('email:' + String(e.email).trim().toLowerCase());
-                            return !idMatch && !emailMatch;
-                        });
+                    if (Array.isArray(remotePayload.employeeMasters)) employeeMasters = mergeById(employeeMasters, remotePayload.employeeMasters, 'employeeMasters');
+                    if (Array.isArray(remotePayload.userAccounts)) {
+                        userAccounts = mergeById(userAccounts, remotePayload.userAccounts, 'userAccounts');
+                        ensureDefaultOwnerAccount();
                     }
-                    if (Array.isArray(remotePayload.userAccounts)) userAccounts = mergeById(userAccounts, remotePayload.userAccounts, 'userAccounts');
 
                     if (remotePayload.brandingConfig && typeof remotePayload.brandingConfig === 'object') {
                         try {
@@ -15657,20 +15705,16 @@
 
                     rebuildMasterIndex();
                     try {
+                        localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(Array.isArray(masterItems) ? masterItems : []));
+                    } catch (e) {}
+                    try {
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
-                    } catch (storageErr) {
-                        console.warn('localStorage quota exceeded during sync, trimming history:', storageErr);
-                        try {
-                            if (Array.isArray(auditLogList)) auditLogList = auditLogList.slice(0, 10);
-                            if (Array.isArray(internalChatMessages)) internalChatMessages = internalChatMessages.slice(-50);
-                            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
-                        } catch (retryErr) {
-                            console.warn('localStorage still full, continuing cloud push:', retryErr);
-                            if (!silent) {
-                                showToast('Penyimpanan browser (localStorage) penuh. Disarankan Arsipkan/Bersihkan data lama.', 'warning');
-                            }
-                        }
+                    } catch (e) {
+                        if (Array.isArray(auditLogList)) auditLogList = auditLogList.slice(0, 10);
+                        if (Array.isArray(internalChatMessages)) internalChatMessages = internalChatMessages.slice(-50);
+                        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload())); } catch (e2) {}
                     }
+
                     populateAllDropdowns();
                     updateBadgesAndHomeKPI();
                     if (typeof applySidebarPermissions === 'function') applySidebarPermissions();
@@ -15907,8 +15951,15 @@
                     }
 
                     rebuildMasterIndex();
+                    try {
+                        localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(Array.isArray(masterItems) ? masterItems : []));
+                    } catch (e) {}
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildErpStatePayload()));
+                    } catch (storageErr) {
+                        console.warn('importMasterExcel storage quota fallback:', storageErr);
+                    }
                     recordAuditLog('IMPORT_MASTER_EXCEL', `Tambah ${added} • Update ${updated} produk`);
-                    saveAllToStorage();
                     populateAllDropdowns();
                     renderMasterTable();
                     renderCekStokTable();

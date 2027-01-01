@@ -6769,17 +6769,6 @@
                     return norm(m.sku || m.kode || '') === nq || norm(m.judul || m.nama || '') === nq;
                 });
                 if (exactNorm) return exactNorm;
-
-                // 3b. Cocokkan awalan SKU bila ada suffix varian di Excel (mis. TBS332-1 -> TBS332)
-                const prefixNorm = norm(skuPrefix);
-                if (prefixNorm.length >= 3) {
-                    const prefixMatch = masterItems.find(m => {
-                        if (!m) return false;
-                        const mSku = norm(m.sku || m.kode || '');
-                        return mSku === prefixNorm || (mSku.length >= 3 && prefixNorm.startsWith(mSku));
-                    });
-                    if (prefixMatch) return prefixMatch;
-                }
             }
 
             // 4. Fallback: pencarian sebagian (partial match) jika minimal 2 karakter
@@ -7193,13 +7182,9 @@
             tbody.innerHTML = '';
             visibleItems.forEach((item, localIdx) => {
                 const absIdx = startIdx + localIdx;
-                let m = findMasterItemByQuery(item.sku);
-                if (!m && Array.isArray(masterItems) && item.sku) {
-                    const skuUp = String(item.sku).trim().toUpperCase();
-                    m = masterItems.find(x => String(x?.sku || x?.kode || '').trim().toUpperCase() === skuUp) || null;
-                }
-                const hargaAsli = m ? (Number(m.harga ?? m.hargaAsli ?? m.harga_asli) || 0) : 0;
-                const disBeli = m ? (Number(m.dis ?? m.discBeli ?? m.disc_beli) || 0) : 0;
+                const m = findMasterItemByQuery(item.sku);
+                const hargaAsli = m ? (Number(m.harga ?? m.hargaAsli) || 0) : 0;
+                const disBeli = m ? (Number(m.dis ?? m.discBeli) || 0) : 0;
                 const hppUnit = m ? Math.round(hargaAsli * (1 - disBeli / 100)) : 0;
                 const subtotal = item.qty * item.hargaJual;
                 const feeBreakdown = (subtotal > 0 && typeof calcUpdateMassalFeeBreakdown === 'function')
@@ -7209,8 +7194,12 @@
                     ? (subtotal - (item.qty * hppUnit) - (Number(feeBreakdown.totalFee) || 0))
                     : 0;
                 const lok = item.lokasi || 'display';
-                const mPenerbit = String(m?.penerbit || m?.perusahaan || '').trim() || '-';
-                const mJudul = String(m?.judul || m?.nama || '').trim() || '-';
+                const mPenerbit = String(m?.penerbit || m?.perusahaan || '-').trim() || '-';
+                const mJudul = String(m?.judul || m?.nama || '-').trim() || '-';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/40';
+                tr.dataset.importIdx = String(absIdx);
                 tr.dataset.hppUnit = String(hppUnit);
                 tr.dataset.discBeli = String(disBeli);
                 tr.innerHTML = `

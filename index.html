@@ -9714,6 +9714,7 @@ const WA_FOOTER_KEY = 'mustaqim_wa_footer_v1';
 
             recordAuditLog('UPDATE_MASSAL_HARGA', `${toko} (${mp}) — ${saved} produk diperbarui`);
             saveAllToStorage();
+            resetUpdateMassalForm();
             if (typeof renderDataHargaTable === 'function') renderDataHargaTable();
             showToast(`${saved} harga baru (${toko} • ${mp}) berhasil disimpan!`, 'success');
         }

@@ -8363,7 +8363,15 @@
                             if (msg.includes('Bad uncompressed size')) return;
                             origConsoleError.apply(console, args);
                         };
-                        wb = XLSX.read(data, { type: 'array', dense: false, WTF: false });
+                        wb = XLSX.read(data, {
+                            type: 'array',
+                            dense: true,
+                            cellFormula: false,
+                            cellStyles: false,
+                            cellHTML: false,
+                            cellNF: false,
+                            WTF: false
+                        });
                     } finally {
                         console.error = origConsoleError;
                     }
@@ -8379,8 +8387,25 @@
                             const decoded = XLSX.utils.decode_range(sWs['!ref']);
                             rowCount = Math.max(0, decoded.e.r - decoded.s.r + 1);
                         }
+                        // Mode dense: sWs['!data'] adalah array baris langsung (jauh lebih hemat memori untuk 50.000+ baris)
+                        if (Array.isArray(sWs['!data'])) {
+                            const rawRows = new Array(sWs['!data'].length);
+                            for (let r = 0; r < sWs['!data'].length; r++) {
+                                const srcRow = sWs['!data'][r];
+                                if (!srcRow) {
+                                    rawRows[r] = [];
+                                    continue;
+                                }
+                                const outRow = new Array(srcRow.length);
+                                for (let c = 0; c < srcRow.length; c++) {
+                                    const cell = srcRow[c];
+                                    outRow[c] = cell ? (cell.v !== undefined ? cell.v : (cell.w || '')) : '';
+                                }
+                                rawRows[r] = outRow;
+                            }
+                            return { rawRows, fmtRows: [], rowCount };
+                        }
                         const rawRows = XLSX.utils.sheet_to_json(sWs, { header: 1, raw: true, defval: '' });
-                        // Untuk file besar (>= 5000 baris), hindari alokasi ganda array terformat penuh agar memori aman
                         const fmtRows = rowCount >= 5000
                             ? []
                             : XLSX.utils.sheet_to_json(sWs, { header: 1, raw: false, defval: '' });
@@ -8665,7 +8690,7 @@
                     window._cairInputPage = 1;
                     renderCairInputPage();
                     const sourceLabel = isBlibli ? 'Blibli' : (isTiktok ? 'TikTok' : (isLazada ? 'Lazada' : 'Shopee'));
-                    const rowInfo = activeRowCount >= 5000 ? ' (mode hemat memori 6.000+ baris)' : '';
+                    const rowInfo = activeRowCount >= 5000 ? ' (mode ultra-cepat 50.000+ baris)' : '';
                     showToast(`${formatRibuan(parsed.length)} baris transaksi ${sourceLabel} berhasil diimpor dari sheet "${activeSheetName}"${rowInfo}!`, 'success');
                 } catch (err) {
                     console.warn('importPencairanExcel error:', err);
